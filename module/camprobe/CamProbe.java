@@ -153,6 +153,10 @@ public class CamProbe {
                     g.getRed(), g.getGreenEven(), g.getGreenOdd(), g.getBlue()));
                 sb.append(String.format(java.util.Locale.US, ",\"b_over_r\":%.3f", g.getBlue() / g.getRed()));
             }
+            android.util.Rational[] np = r.get(CaptureResult.SENSOR_NEUTRAL_COLOR_POINT);
+            if (np != null && np.length == 3)
+                sb.append(String.format(java.util.Locale.US, ",\"neutral\":[%.4f,%.4f,%.4f]",
+                    np[0].doubleValue(), np[1].doubleValue(), np[2].doubleValue()));
             android.hardware.camera2.params.ColorSpaceTransform t = r.get(CaptureResult.COLOR_CORRECTION_TRANSFORM);
             if (t != null) {
                 sb.append(",\"ccm\":[");
