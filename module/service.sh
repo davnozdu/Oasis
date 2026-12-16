@@ -30,6 +30,12 @@ while [ $i -lt 180 ]; do
 done
 echo "boot_completed=$(getprop sys.boot_completed)"
 
+# apps that must keep playing/syncing with the screen off (one package per line); Doze would pause them after a while
+if [ -s /data/adb/onyxepd.idlewl ]; then
+    while read -r pk; do [ -n "$pk" ] && cmd deviceidle whitelist "+$pk" >/dev/null 2>&1; done < /data/adb/onyxepd.idlewl
+    echo "doze whitelist applied"
+fi
+
 # Bluetooth codec properties (AAC VBR, codec list); restarts Bluetooth only when something actually changed
 sh "$MODDIR/btcodec.sh" apply </dev/null &
 

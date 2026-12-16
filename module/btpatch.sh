@@ -52,6 +52,9 @@ bt_set_disabled() {
         _sb="$_sb$(le32 $((0x7100011f | (_sp << 10))))$(le32 $((0x54000041)))$(le32 $((0x12800000)))"
         _sn=$((_sn + 1))
     done
+    # LDAC is offered but ranked below AAC (500 < 1001): AAC (DSP) is the default, LDAC is a manual choice
+    _sb="$(le32 $((0x7100011f | (5 << 10))))$(le32 $((0x54000041)))$(le32 $((0x52800000 | (500 << 5))))$_sb"
+    _sn=$((_sn + 1))
     _sk=$((7 + 3 * _sn))                                      # index of the final branch
     _sh="$(le32 $((0xb9402fe8)))$(le32 $((0x35000008 | (5 << 5))))"
     _sh="$_sh$(le32 $((0x52800009 | (7001 << 5))))$(le32 $((0x6b09001f)))$(le32 $((0x54000041)))$(le32 $((0x52800020)))$_sb"
