@@ -23,6 +23,9 @@
   12-text-legibility.md   тонкий текст при быстрой прокрутке: что реально влияет
   14-hardware.md          железо: датчики, светодиоды, камера, чего нет (полностью см. docs/palma-hardware-inventory.md)
   15-kernel.md            ядро: schedtune, I/O, аффинити, HZ, замер каденции (полностью см. docs/palma-kernel-tuning.md)
+  16-audio-bt-codecs.md   аудио: LDAC (есть, с DSP-модулем), aptX через offload, Adaptive/BT5.2 — нет
+  17-bt-ldac-and-boot-anr.md  BT-кодеки по факту: LDAC/aptX HD режет таблица SoC; патч стека (адреса, байты), откат, safe mode; ANR «System не отвечает» на загрузке
+  18-bt-ldac-state-and-handoff.md  текущее состояние BT, доказательство по HCI (LDAC заявляется), гейт val[1] в updateSocFeatureSupport, неудачный патч HAL (валит включение BT) и два оставшихся пути: JNI и dex
 
 Сырые дампы (большие, не в git): ../audit/dev/ — boot.img, Image, dtbo.img, framework.jar,
 framework-res.apk, kallsyms.txt, w.wbf, логи.
@@ -31,3 +34,4 @@ framework-res.apk, kallsyms.txt, w.wbf, логи.
 Модуль: /data/adb/modules/onyxepd (ctl.sh, service.sh, onyx_epd_api.ko) — peek/peekq/dget/dset/poke/wf/call.
 
   13-modem.md             модем: подсистема жива, но GSM-железа на плате нет- 16-final-tuning.md      итоговая настройка: BLACK 0xC0, turbo по группам, smartd
+- [19. Bluetooth-кодеки: причины и решение](19-bt-codecs-solved.md)
