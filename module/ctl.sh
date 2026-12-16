@@ -275,6 +275,17 @@ restore)
     : > "$CONF"
     echo "restored firmware defaults (mode 0, turbo 0, gc 20, af 10, anim 50)"
     ;;
+home)  # default launcher: Android 11 re-assigns the HOME role to com.onyx on every boot, so it is set again after boot
+    HF=/data/adb/onyxepd.home
+    case "$2" in
+    set) [ -n "$3" ] || { echo "usage: ctl.sh home set <package/.Activity>  (e.g. fr.neamar.kiss/.MainActivity)"; exit 1; }
+         echo "$3" > "$HF"; pm enable "${3%%/*}" >/dev/null 2>&1; cmd package set-home-activity --user 0 "$3" ;;
+    off) rm -f "$HF"; echo "home: not managed (reboot restores the stock launcher)" ;;
+    apply) # a package in "disabled until used" state (enabled=3) cannot become the HOME role holder: enable it first
+        if [ -s "$HF" ]; then c=$(cat "$HF"); pm enable "${c%%/*}" >/dev/null 2>&1; cmd package set-home-activity --user 0 "$c" >/dev/null 2>&1; fi ;;
+    *) echo "home: $(cat "$HF" 2>/dev/null || echo "not managed"); current: $(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)" ;;
+    esac
+    ;;
 smart)
     SC=/data/adb/onyxepd.smart
     case "$2" in
@@ -321,6 +332,6 @@ tcon)   shift; sh "$MODDIR/tcon.sh" "$@" ;;
 softreboot) echo "restarting framework..."; setprop ctl.restart zygote ;;
 reload) rmmod onyxepd 2>/dev/null; insmod "$MODDIR/onyx_epd_api.ko" && echo reloaded || echo "reload failed" ;;
 *)
-    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|smart on|off|once|list|auto|add|del|prof|hold|release|tcon set|apply|off|status|restore|softreboot|reload}"
+    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|home set|off|status|smart on|off|once|list|auto|add|del|prof|hold|release|tcon set|apply|off|status|restore|softreboot|reload}"
     ;;
 esac
