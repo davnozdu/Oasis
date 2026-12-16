@@ -52,6 +52,7 @@
     <button id="al">Авто по датчику</button>
     <button id="mix">Тёплый свет в авто</button>
     <button id="cam">Цвет по камере</button>
+    <button id="hold">Не гасить в руках</button>
   </div>
   <div class="hint" id="luxinfo">–</div>
   <div class="field"><span>Яркость (0…28)</span><span class="val" id="brv">–</span></div>
@@ -191,7 +192,9 @@ function render(s) {
   $('#al').classList.toggle('on', !!s.autolight);
   $('#mix').classList.toggle('on', !!s.ctmix);
   $('#cam').classList.toggle('on', !!s.cam);
+  $('#hold').classList.toggle('on', !!s.hold);
   $('#luxinfo').textContent = 'датчик: ' + (s.lux || '?') + ' лк'
+    + (s.hold ? (s.held ? ' · в руках: экран не гаснет 15 мин' : ' · лежит: обычный таймаут') : '')
     + (s.cam ? ' · свет в комнате: ' + (s.cct ? s.cct + ' К' : 'ждём кадр') : '')
     + (s.autolight ? ' · яркость и тёплый свет подстраиваются сами' : ' · авто выключено');
   $('#cpuinfo').textContent = s.cpud
@@ -214,6 +217,7 @@ $$('[data-cpu]').forEach(b => b.onclick = () => call('action=cpu&profile=' + b.d
 $('#al').onclick = () => call('action=autolight&val=' + (state.autolight ? 0 : 1), state.autolight ? 'авто выключено' : 'авто включено');
 $('#mix').onclick = () => call('action=mix&val=' + (state.ctmix ? 0 : 1), state.ctmix ? 'тёплый свет зафиксирован' : 'тёплый свет следует за авто');
 $('#cam').onclick = () => call('action=camlight&val=' + (state.cam ? 0 : 1), state.cam ? 'камера выключена' : 'цвет света по камере: раз в 5 минут');
+$('#hold').onclick = () => call('action=hold&val=' + (state.hold ? 0 : 1), state.hold ? 'таймаут как обычно' : 'в руках экран не гаснет 15 мин');
 $('#pin').onclick = () => call('action=pin&val=' + (state.pin ? 0 : 1), state.pin ? 'отпущено' : 'пришпилено');
 $('#refresh').onclick = () => { lastJson = ''; refresh(); };
 

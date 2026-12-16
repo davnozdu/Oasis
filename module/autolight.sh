@@ -23,6 +23,9 @@ if [ -f "$PIDF" ]; then
     fi
 fi
 echo $$ > "$PIDF"
+# whatever stops us (kill, flag removed), the user's own screen timeout must come back
+trap 'timeout_restore; rm -f "$PIDF"; exit 0' TERM INT HUP
+[ -f /data/adb/onyxepd.sot ] && [ ! -f /data/adb/onyxepd.hold ] && settings put system screen_off_timeout "$(cat /data/adb/onyxepd.sot)" 2>/dev/null && rm -f /data/adb/onyxepd.sot /data/adb/onyxepd.held
 
 screen_is_off() {
     if [ -r "$DPMS" ]; then
@@ -102,6 +105,41 @@ cam_poll() {
     if [ $((now - CAMT)) -gt 1200 ]; then CAMK=0; rm -f "$CCTF"; fi
 }
 
+timeout_restore() {
+    [ -f "$SOTF" ] || { rm -f "$HELDF"; return; }
+    v=$(cat "$SOTF" 2>/dev/null)
+    case "$v" in ''|*[!0-9]*) ;; *) settings put system screen_off_timeout "$v" 2>/dev/null ;; esac
+    rm -f "$SOTF" "$HELDF"
+}
+
+timeout_extend() {
+    cur=$(settings get system screen_off_timeout 2>/dev/null)
+    case "$cur" in ''|*[!0-9]*) return ;; esac
+    if [ "$cur" -ne "$EXTMS" ]; then
+        [ -f "$SOTF" ] || echo "$cur" > "$SOTF"
+        settings put system screen_off_timeout "$EXTMS" 2>/dev/null
+    fi
+    date +%s > "$HELDF"
+}
+
+# every 15 s: held (tilt/tremor) -> long timeout; still for 3 probes (45 s) -> user's value back
+hold_poll() {
+    [ -f "$HOLDF" ] || { [ "$HELD" = 1 ] || [ -f "$SOTF" ] && { HELD=0; timeout_restore; }; return; }
+    now=$(date +%s)
+    [ $((now - HOLDLAST)) -ge 15 ] || return
+    HOLDLAST=$now
+    r=$("$MODDIR/motion.sh" 2>/dev/null) || return
+    if [ "$r" = held ]; then
+        HELD=1; STILLN=0; timeout_extend
+    else
+        STILLN=$((STILLN + 1))
+        [ "$STILLN" -ge 3 ] && { HELD=0; timeout_restore; }
+    fi
+}
+
+# interruptible sleep: lets the TERM trap (timeout restore) run at once
+nap() { sleep "$1" & wait $!; }
+
 # move $1 toward $2 by at most $3
 approach() {
     d=$(( $2 - $1 ))
@@ -121,11 +159,17 @@ CAMINT=300                        # seconds between camera samples
 CAMK=0; CAMT=0; CAMLAST=0; CAMLUX=-1
 WAKE=1; FAST=0
 MODDIR=${0%/*}
+HOLDF=/data/adb/onyxepd.hold      # flag: keep the screen on while the reader is in a hand
+HELDF=/data/adb/onyxepd.held      # present while the timeout is extended (for the web UI)
+SOTF=/data/adb/onyxepd.sot        # the user's own screen_off_timeout, saved while extended
+EXTMS=900000                      # screen-off timeout while held: 15 min
+HELD=0; STILLN=0; HOLDLAST=0
 
 while [ -f "$FLAG" ]; do
     if screen_is_off; then
-        WAKE=1; sleep 2; continue
+        WAKE=1; nap 2; continue
     fi
+    hold_poll
     L=$(lux_now); L=${L%%.*}
     case "$L" in ''|*[!0-9]*) L=0 ;; esac
     if [ "$WAKE" = 1 ]; then
@@ -168,9 +212,10 @@ while [ -f "$FLAG" ]; do
                 IDLE=$((IDLE + 1)); else IDLE=0; fi
         fi
     fi
-    if [ "$WAKE" = 1 ]; then WAKE=0; sleep 1; continue; fi
-    if [ "$FAST" -gt 0 ]; then sleep 2; continue; fi
-    if [ "$IDLE" -ge 5 ]; then sleep $((INTERVAL * 3)); else sleep "$INTERVAL"; fi
+    if [ "$WAKE" = 1 ]; then WAKE=0; nap 1; continue; fi
+    if [ "$FAST" -gt 0 ]; then nap 2; continue; fi
+    if [ "$IDLE" -ge 5 ]; then nap $((INTERVAL * 3)); else nap "$INTERVAL"; fi
 done
 
+timeout_restore
 rm -f "$PIDF"

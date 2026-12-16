@@ -61,16 +61,18 @@ status_json() {
     bias=$(cat /data/adb/onyxepd.ctbias 2>/dev/null); is_int "$bias" || bias=0
     mix=0; [ -f /data/adb/onyxepd.ctmix ] && mix=1
     cam=0; [ -f /data/adb/onyxepd.camlight ] && cam=1
+    hold=0; [ -f /data/adb/onyxepd.hold ] && hold=1
+    held=0; [ -f /data/adb/onyxepd.held ] && held=1
     cct=$(cat /data/adb/onyxepd.cct 2>/dev/null | tr -cd '0-9'); [ -z "$cct" ] && cct=0
     br=$(cat /sys/class/backlight/onyx_bl_br/brightness 2>/dev/null); is_uint "$br" || br=0
     ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness 2>/dev/null); is_uint "$ct" || ct=0
     cml=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)
     cmb=$(cat /sys/devices/system/cpu/cpu4/cpufreq/scaling_cur_freq 2>/dev/null)
-    printf '{"mode":%s,"mode_name":"%s","turbo":%s,"anim":%s,"gc":%s,"af":%s,"a2type":%s,"module":%s,"pin":%s,"preset":"%s","cpud":%s,"cprof":"%s","cur_l":"%s","cur_b":"%s","br":%s,"ct":%s,"autolight":%s,"lux":"%s","ctbias":%s,"ctmix":%s,"cam":%s,"cct":%s}\n' \
+    printf '{"mode":%s,"mode_name":"%s","turbo":%s,"anim":%s,"gc":%s,"af":%s,"a2type":%s,"module":%s,"pin":%s,"preset":"%s","cpud":%s,"cprof":"%s","cur_l":"%s","cur_b":"%s","br":%s,"ct":%s,"autolight":%s,"lux":"%s","ctbias":%s,"ctmix":%s,"cam":%s,"cct":%s,"hold":%s,"held":%s}\n' \
         "${m:--1}" "$(mode_name "$m")" "${t:--1}" "${d:--1}" "${gc:--1}" "${af:--1}" \
         "$a2" "$mod" "$(pin_state)" "$pre" \
         "$([ -f /data/adb/onyxepd.cpud ] && echo 1 || echo 0)" "$cprof" "${cml:--}" "${cmb:--}" \
-        "$br" "$ct" "$al" "${lx:-?}" "$bias" "$mix" "$cam" "$cct"
+        "$br" "$ct" "$al" "${lx:-?}" "$bias" "$mix" "$cam" "$cct" "$hold" "$held"
 }
 
 case "$act" in
@@ -123,6 +125,12 @@ camlight)
     v=$(getv val)
     if [ "$v" = "1" ]; then sh "$CTL" light cam on >/dev/null 2>&1
     else sh "$CTL" light cam off >/dev/null 2>&1; fi
+    status_json
+    ;;
+hold)
+    v=$(getv val)
+    if [ "$v" = "1" ]; then sh "$CTL" light hold on >/dev/null 2>&1
+    else sh "$CTL" light hold off >/dev/null 2>&1; fi
     status_json
     ;;
 bias)
