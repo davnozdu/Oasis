@@ -9,6 +9,7 @@ OUT=dist; STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$OUT"
 cp -R module/. "$STAGE/"
+cp LICENSE "$STAGE/LICENSE"
 rm -rf "$STAGE/camprobe" "$STAGE/README.md"                # sources and docs are not needed on the device
 sed -i.bak "s/^version=.*/version=$VER/" "$STAGE/module.prop" && rm -f "$STAGE/module.prop.bak"
 CODE=$(printf '%s' "${VER#v}" | awk -F. '{printf "%d", $1*10000 + $2*100 + $3}')   # v1.3 -> 10300, same rule as make_update_json.sh
