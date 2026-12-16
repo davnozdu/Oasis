@@ -34,6 +34,18 @@ profile video 6 999 - 30
 profile default 3 120 5 60
 app com.flyersoft.moonreaderp reader paging
 app org.telegram.messenger social video
+app com.android.chrome news video
+app com.microsoft.emmx news video
+app org.mozilla.firefox news video
+app org.mozilla.firefox_beta news video
+app com.opera.browser news video
+app com.brave.browser news video
+app com.vivaldi.browser news video
+app com.duckduckgo.mobile.android news video
+app com.yandex.browser news video
+app com.kiwibrowser.browser news video
+app com.google.android.apps.magazines news video
+app com.google.android.googlequicksearchbox news video
 param scroll_lines 60
 param keys all
 EOT

@@ -338,7 +338,7 @@ smart)
             grep -q "^app $pk " "$SC" && continue
             case "$pk" in
             *reader*|*book*|*kindle*|*epub*|*pdf*|*moonreader*|*fbreader*|*librera*|*lithium*|*kobo*|*comic*|*manga*|*koreader*|*documents*|*docviewer*) g=reader; v="" ;;
-            *news*|*rss*|*feed*|*flipboard*|*pocket*|*reuters*|*bbc*|*habr*|*lenta*|*rbc*|*browser*|*chrome*|*firefox*|*opera*|*brave*) g=news; v="video" ;;
+            *news*|*rss*|*feed*|*flipboard*|*pocket*|*reuters*|*bbc*|*habr*|*lenta*|*rbc*|*browser*|*chrome*|*firefox*|*opera*|*brave*|*emmx*|*edge*|*vivaldi*|*duckduckgo*|*kiwi*|*magazines*|*googlequicksearchbox*) g=news; v="video" ;;
             *telegram*|*whatsapp*|*viber*|*vkontakte*|*vk.*|*instagram*|*twitter*|*facebook*|*reddit*|*mastodon*|*discord*|*signal*|*messenger*|*tiktok*) g=social; v="video" ;;
             *youtube*|*vlc*|*mxtech*|*netflix*|*twitch*|*kodi*|*video*|*player*|*rutube*|*ivi*|*kinopoisk*) g=social; v="video" ;;
             *) continue ;;
