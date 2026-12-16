@@ -150,3 +150,90 @@ node 5 port 15 (type 0x12, len 0), это не модемный QMI-сервис
 Что дало бы хоть какой-то сдвиг (диагностика, не связь): положить generic mcfg_sw.mbn от другого
 bengal-образа + qcrild + снять noril, затем повторить замер. Ожидаемо: появятся DMS/NAS, но
 регистрации в сети не будет (нет SIM и калибровки). Риск: crash-loop модема, побочные эффекты IPA.
+
+## Попытка поднять radio HAL донорскими файлами (Hermes, 2026-12-16)
+
+Донор: GitHub `DroidDumps/redmi_lime_dump`, ветка `qssi-user-11-RKQ1.201004.002-21.1.21-release-keys`
+(Redmi 9T/9 Power/Poco M3, SM6115 bengal, Android 11 QSSI — та же платформа, что Palma).
+Скачаны raw-файлами:
+  vendor/bin/hw/qcrild                     (16 КБ)
+  vendor/lib64/libril-qc-hal-qmi.so        (17.4 МБ)
+  vendor/lib64/libqcrilFramework.so        (470 КБ)
+  vendor/lib64/libril-qc-logger.so         (47 КБ)
+  vendor/lib64/librilqmiservices.so        (17 КБ)
+  vendor/lib64/qcrild_librilutils.so, qtimutex.so, qtibus.so
+  vendor/etc/init/qcrild.rc, vendor/radio/qcril_database/qcril.db
+
+Развёртывание без записи в разделы: всё в /data/local/tmp/radio, запуск
+  LD_LIBRARY_PATH=/data/local/tmp/radio:/apex/com.android.vndk.v30/lib64:/vendor/lib64:/system/lib64
+  /data/local/tmp/radio/qcrild
+Важно: android.hardware.radio.config@1.1/1.2 лежат в APEX vndk v30
+(/apex/com.android.vndk.v30/lib64), их нельзя подменять копией config@1.0 — линкер падает на символе
+IRadioConfig::interfaceChain.
+
+Результат (ПРОВЕРЕНО):
+- qcrild линкуется и стартует, 36 потоков, открывает /dev/diag, hwbinder, vndbinder, /data/vendor/radio/qcril.db.
+- `lshal`: зарегистрированы android.hardware.radio@1.0/1.1/1.2/1.3/1.4::IRadio/slot1, ISap/slot1,
+  radio.config@1.0/1.1 — то есть HAL-часть на Palma теперь живая.
+- НО все сервисные потоки (VoiceModemEndPoint, NasModemEndPoint, WDSModemEndPoint, DSDModemEndPoint,
+  SmsModemEndPoint, AuthModemEndPoint, Imsa/Imss/Pbm) висят в futex_wait — ждут QMI-эндпоинты,
+  которых модем не публикует.
+- Повторный qmiprobe после запуска HAL: по-прежнему единственный ответ node 5 port 15 (не телефонный
+  сервис). Телефонных QMI (CTL/DMS/NAS/WDS/UIM/Voice/PDC) нет ни на одном узле.
+- `service list` в Android не содержит radio; фичи telephony нет, поэтому HAL никто не потребляет.
+- Управлять питанием подсистемы через sysfs нельзя: /sys/bus/msm_subsys/devices/subsys3/power — каталог,
+  запись в него невозможна.
+
+Вывод: userspace-часть поднята до максимума (донорские файлы полностью совместимы), но цепочка
+рвётся на модеме — он не публикует ни одного телефонного QMI-сервиса, то есть не входит в радио-режим.
+Причины те же: объявление APQ загрузчиком, отсутствие MCFG/NV-калибровки, отсутствие SIM и RF.
+Дальнейшие шаги (PDC load mcfg_sw.mbn, NV write) требуют, чтобы модем хотя бы отдал CTL/PDC, чего нет.
+
+Откат: `pkill -f /data/local/tmp/radio/qcrild` (процесс остановлен, lshal снова пуст по IRadio),
+файлы лежат в /data/local/tmp/radio, разделы не тронуты.
+
+## Есть ли шансы поднять модем (итоговая оценка, 2026-12-16)
+
+Анатомия прошивки модема на Palma:
+- Раздел `modem_a` = /dev/block/sde4, 188 743 680 байт, файловая система **vfat (FAT)**, смонтирован ro
+  в `/vendor/firmware_mnt`. То есть заменить файлы технически просто (remount rw + копирование),
+  и это НЕ ломает Android AVB — раздел не входит в цепочку vbmeta, устройство загрузится даже с битым
+  образом модема.
+- Но загрузку образа проверяет PIL/TZ: образ подписан ключом производителя, хеш зашит в QFPROM.
+  Чужой образ (lime/Redmi) подписан другим ключом → аутентификация не пройдёт, модем не загрузится.
+  Свой образ Onyx подписать нечем (ключа нет), а другого устройства Onyx с модемом не существует.
+- Плюс к этому: нет `mba.mbn` в firmware_mnt (в списке только modem.mdt + b00..b23); подсистема при этом
+  ONLINE, значит boot-путь идёт иначе, но это ещё один признак урезанной конфигурации.
+
+Три независимых блокера, каждого достаточно:
+1. Подпись/PIL: чужой modem-образ не примет TZ (проверяемо тестом, но ожидаемо).
+2. Калибровка RF: fsg и fsc — нули, mcfg-раздела нет, modemst зашифрован. Без заводской калибровки
+   передача запрещена на уровне самого модема.
+3. Железо: нет SIM-ридера и нет cellular RF-тракта (антенны/PA). Даже идеальный стек некуда подключить.
+
+Вердикт: шансы поднять GSM ≈ 0. Шанс заставить модем опубликовать телефонные QMI-сервисы (диагностический,
+а не практический результат) — низкий, и достигается только своей подписанной прошивкой модема, которой
+у нас нет. Донорские userspace-файлы (qcrild + HAL) уже проверены: они работают, но говорить им не с кем.
+
+## Слот в корпусе — это microSD, а не SIM (проверено, 2026-12-16)
+
+Устройство: `ro.product.model=Palma`, `ro.build.fingerprint=ONYX/BOOX/BOOX:11/RKQ1.210614.002/200:userdebug/release-keys`,
+`ro.board.platform=bengal`, экран Carta 1200 6.13" 824x1648 — это **оригинальная Palma** (Android 11), а не Palma 2 Pro.
+
+Внешние источники:
+- Onyx официально: Palma не поддерживает SIM и не имеет eSIM (FAQ, TechRadar 14.07.2023).
+- Notebookcheck (обзор Palma): «The card slot does not accept SIM cards, only a microSD card».
+- Гибридный SIM-слот + 5G есть только у **Palma 2 Pro** (Android 15, Kaleido 3) — это другое устройство.
+
+Почему слот выглядит как SIM-слот: Onyx кладёт в комплект «Card Tray Eject Tool» и лоток по форме
+как телефонный; фактически он под microSD.
+
+Локальные признаки (с устройства):
+- `/sys/class/mmc_host/mmc0` — контроллер SD, карта не вставлена (нет `mmc0:xxxx`), второго MMC-хоста нет.
+  Накопитель — UFS (`ufshcd`), значит mmc0 = именно слот памяти.
+- В DT нет ни одного узла с `uim`/`sim`, нет UIM-пинмукса, нет UIM-драйвера, в dmesg ни одного упоминания SIM.
+- На i2c/SPMI нет ни одного RF-компонента (нет WTR/QPA/тюнеров/PA); в DT нет rf/antenna/tuner-узлов.
+- Загрузчик объявляет `ro.boot.baseband=apq` — профиль «без модема».
+
+Проверка на месте за 10 секунд: вставить любую microSD — если Palma увидит карту (появится
+`/sys/class/mmc_host/mmc0/mmc0:xxxx`), это слот памяти; SIM в него физически не встанет (другой контакт).

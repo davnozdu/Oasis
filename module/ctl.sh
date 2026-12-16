@@ -275,10 +275,45 @@ restore)
     : > "$CONF"
     echo "restored firmware defaults (mode 0, turbo 0, gc 20, af 10, anim 50)"
     ;;
+smart)
+    SC=/data/adb/onyxepd.smart
+    case "$2" in
+    on|1)  sp=$(cat /data/adb/onyxepd.smart.pid 2>/dev/null); [ -n "$sp" ] && [ -d "/proc/$sp" ] && { echo "smart profile: already on"; exit 0; }; date +%s > /data/adb/onyxepd.smart.on; setsid sh "$MODDIR/smartd.sh" </dev/null >/dev/null 2>&1 & echo "smart profile: on" ;;
+    off|0) rm -f /data/adb/onyxepd.smart.on /data/adb/onyxepd.smart.hold; sp=$(cat /data/adb/onyxepd.smart.pid 2>/dev/null); [ -n "$sp" ] && pkill -P "$sp" 2>/dev/null; kill_by_pidfile /data/adb/onyxepd.smart.pid smartd.sh; echo "smart profile: off" ;;
+    once)  sh "$MODDIR/smartd.sh" once ;;
+    list)  [ -s "$SC" ] || sh "$MODDIR/smartd.sh" once >/dev/null; cat "$SC" ;;
+    auto)  # sort installed third-party apps into groups by package name; keeps existing assignments
+        [ -s "$SC" ] || sh "$MODDIR/smartd.sh" once >/dev/null
+        for pk in $(pm list packages -3 | sed 's/package://'); do
+            grep -q "^app $pk " "$SC" && continue
+            case "$pk" in
+            *reader*|*book*|*kindle*|*epub*|*pdf*|*moonreader*|*fbreader*|*librera*|*lithium*|*kobo*|*comic*|*manga*|*koreader*|*documents*|*docviewer*) g=reader; v="" ;;
+            *news*|*rss*|*feed*|*flipboard*|*pocket*|*reuters*|*bbc*|*habr*|*lenta*|*rbc*|*browser*|*chrome*|*firefox*|*opera*|*brave*) g=news; v="video" ;;
+            *telegram*|*whatsapp*|*viber*|*vkontakte*|*vk.*|*instagram*|*twitter*|*facebook*|*reddit*|*mastodon*|*discord*|*signal*|*messenger*|*tiktok*) g=social; v="video" ;;
+            *youtube*|*vlc*|*mxtech*|*netflix*|*twitch*|*kodi*|*video*|*player*|*rutube*|*ivi*|*kinopoisk*) g=social; v="video" ;;
+            *) continue ;;
+            esac
+            echo "app $pk $g $v" >> "$SC"; echo "$pk -> $g $v"
+        done ;;
+    add)   # smart add <group> <package> [video]
+        [ -n "$3" ] && [ -n "$4" ] || { echo "usage: ctl.sh smart add <group> <package> [video]"; exit 1; }
+        grep -q "^profile $3 " "$SC" || { echo "no such group: $3"; exit 1; }
+        grep -v "^app $4 " "$SC" > "$SC.tmp"; echo "app $4 $3 $5" >> "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "app $4 -> $3" ;;
+    del)   grep -v "^app $3 " "$SC" > "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "removed $3" ;;
+    prof)  # smart prof <group> <turbo> <gc>
+        is_uint "$4" && is_uint "$5" || { echo "usage: ctl.sh smart prof <group> <turbo 0-6> <gc>"; exit 1; }
+        grep -v "^profile $3 " "$SC" > "$SC.tmp"; echo "profile $3 $4 $5" >> "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "profile $3 = turbo $4 gc $5" ;;
+    hold)  # smart hold <group>: force a group while the current app stays in front
+        pk=$(dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | sed 's/.* u0 \([^/ ]*\).*/\1/')
+        echo "$3 $pk" > /data/adb/onyxepd.smart.hold; echo "hold $3 for $pk"; sh "$MODDIR/smartd.sh" once ;;
+    release) rm -f /data/adb/onyxepd.smart.hold; sh "$MODDIR/smartd.sh" once ;;
+    *) echo "smart: $([ -f /data/adb/onyxepd.smart.on ] && echo on || echo off)"; grep smart /data/adb/onyxepd.log | tail -3 ;;
+    esac
+    ;;
 tcon)   shift; sh "$MODDIR/tcon.sh" "$@" ;;
 softreboot) echo "restarting framework..."; setprop ctl.restart zygote ;;
 reload) rmmod onyxepd 2>/dev/null; insmod "$MODDIR/onyx_epd_api.ko" && echo reloaded || echo "reload failed" ;;
 *)
-    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|tcon set|apply|off|status|restore|softreboot|reload}"
+    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|smart on|off|once|list|auto|add|del|prof|hold|release|tcon set|apply|off|status|restore|softreboot|reload}"
     ;;
 esac
