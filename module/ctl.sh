@@ -283,6 +283,12 @@ home)  # default launcher. The system re-assigns the HOME role to com.onyx at ev
     case "$2" in
     set)  [ -n "$3" ] || { echo "usage: ctl.sh home set <package/.Activity> [hard]  (e.g. fr.neamar.kiss/.MainActivity hard)"; exit 1; }
           echo "$3" > "$HF"; [ "$4" = hard ] && : > "$HF.hard"
+          # the launcher gets the fastest e-ink profile (it is where you scroll through apps)
+          SCL=/data/adb/onyxepd.smart
+          if [ -s "$SCL" ]; then
+              grep -q "^profile launcher " "$SCL" || echo "profile launcher 5 120 6 60" >> "$SCL"
+              grep -v "^app ${3%%/*} " "$SCL" > "$SCL.tmp"; echo "app ${3%%/*} launcher" >> "$SCL.tmp"; mv "$SCL.tmp" "$SCL"
+          fi
           sh "$0" home apply; sh "$0" home status ;;
     apply) [ -s "$HF" ] || exit 0
           c=$(cat "$HF"); pm enable "${c%%/*}" >/dev/null 2>&1       # "disabled until used" packages cannot hold the HOME role

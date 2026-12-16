@@ -97,6 +97,7 @@ if [ -f /data/adb/onyxepd.opt ]; then
     ( while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 3; done; sleep 90; sh "$CTL" optimize apply ) </dev/null >>"$LOG" 2>&1 &
 fi
 
+setsid sh "$MODDIR/homeguard.sh" </dev/null >/dev/null 2>&1 & echo "app guard started"
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
 { [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"

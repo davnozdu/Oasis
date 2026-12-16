@@ -14,7 +14,7 @@ fi
 
 # executable scripts, plain data files
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
+for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh homeguard.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
 set_perm "$MODPATH/webroot/cgi-bin/api" 0 0 0755
