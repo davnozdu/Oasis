@@ -46,3 +46,10 @@ jobs:
             gh release create "$TAG" dist/onyxepd-"$TAG".zip dist/onyxepd-"$TAG".zip.sha256 \
               --title "Oasis $TAG: E-Ink tuner for BOOX Palma" --notes-file docs/RELEASE_NOTES.md
           fi
+      - name: update.json for Magisk auto-update
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main && git checkout -B main origin/main
+          sh tools/make_update_json.sh "$TAG"
+          git add update.json
+          git diff --cached --quiet || { git commit -m "update.json for $TAG"; git push origin main; }

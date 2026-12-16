@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 cp -R module/. "$STAGE/"
 rm -rf "$STAGE/camprobe" "$STAGE/README.md"                # sources and docs are not needed on the device
 sed -i.bak "s/^version=.*/version=$VER/" "$STAGE/module.prop" && rm -f "$STAGE/module.prop.bak"
-CODE=$(printf '%s' "$VER" | tr -cd '0-9' | cut -c1-6); [ -n "$CODE" ] || CODE=1
+CODE=$(printf '%s' "${VER#v}" | awk -F. '{printf "%d", $1*10000 + $2*100 + $3}')   # v1.3 -> 10300, same rule as make_update_json.sh
 sed -i.bak "s/^versionCode=.*/versionCode=$CODE/" "$STAGE/module.prop" && rm -f "$STAGE/module.prop.bak"
 ZIP="$OUT/onyxepd-$VER.zip"
 rm -f "$ZIP"
