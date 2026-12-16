@@ -44,7 +44,7 @@ jobs:
             gh release upload "$TAG" dist/onyxepd-"$TAG".zip dist/onyxepd-"$TAG".zip.sha256 --clobber
           else
             gh release create "$TAG" dist/onyxepd-"$TAG".zip dist/onyxepd-"$TAG".zip.sha256 \
-              --title "Oasis $TAG: E-Ink tuner for BOOX Palma" --notes-file docs/RELEASE_NOTES.md
+              --title "Palma $TAG: E-Ink and light tuner for BOOX Palma" --notes-file docs/RELEASE_NOTES.md
           fi
       - name: update.json for Magisk auto-update
         run: |
