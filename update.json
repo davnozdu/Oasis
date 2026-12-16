@@ -1,6 +1,6 @@
 {
-  "version": "v1.3",
-  "versionCode": 10300,
-  "zipUrl": "https://github.com/davnozdu/Oasis/releases/download/v1.3/onyxepd-v1.3.zip",
+  "version": "v1.4",
+  "versionCode": 10400,
+  "zipUrl": "https://github.com/davnozdu/Oasis/releases/download/v1.4/onyxepd-v1.4.zip",
   "changelog": "https://raw.githubusercontent.com/davnozdu/Oasis/main/docs/RELEASE_NOTES.md"
 }
