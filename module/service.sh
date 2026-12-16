@@ -88,7 +88,11 @@ for svc in vendor.ims_rtp_daemon vendor.imsqmidaemon vendor.imsrcsservice vendor
     stop "$svc" 2>/dev/null
 done
 echo "telephony helper daemons stopped"
-[ -f /data/adb/onyxepd.opt ] && sh "$CTL" optimize apply
+# optimize: stopping HAL services while system_server is still connecting to them hung it (watchdog restart loop),
+# so wait for a finished boot plus a quiet minute first
+if [ -f /data/adb/onyxepd.opt ]; then
+    ( while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 3; done; sleep 90; sh "$CTL" optimize apply ) </dev/null >>"$LOG" 2>&1 &
+fi
 
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"

@@ -1,6 +1,6 @@
 id=onyxepd
 name=Oasis: E-Ink tuner for BOOX Palma
-version=v1.2
-versionCode=12
+version=v1.3
+versionCode=13
 author=davnozdu
 description=Sharper text and fewer ghosts on BOOX Palma: TCON A2 threshold, adaptive refresh profiles per app (reader/news/social/video), fast mode while swiping, auto frontlight, WebUI. Kernel 4.19.157-perf-g062d828d2705-dirty only.

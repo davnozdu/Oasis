@@ -130,7 +130,7 @@
 <div class="card">
   <h2>Система</h2>
   <div class="row"><button id="optimize">Оптимизировать работу системы</button></div>
-  <div id="optinfo" class="hint">Останавливает вендорные службы того, чего в Palma нет (GPS, NFC, сотовая связь, Miracast). Стандартный лаунчер не трогает.</div>
+  <div id="optinfo" class="hint">Останавливает неиспользуемые службы Miracast. Стандартный лаунчер не трогает.</div>
 </div>
 
 <div class="card">
@@ -306,7 +306,7 @@ let optOn = 0;
 function optRender(d) {
   optOn = d.optimize; $('#optimize').classList.toggle('on', !!d.optimize);
   $('#optinfo').textContent = d.optimize ? 'Включено: запущено лишних служб ' + d.running + ' из ' + d.total + '. Нажмите ещё раз, чтобы вернуть всё как было.'
-    : 'Останавливает вендорные службы того, чего в Palma нет (GPS, NFC, сотовая связь, Miracast). Стандартный лаунчер не трогает.';
+    : 'Останавливает неиспользуемые службы Miracast. Стандартный лаунчер не трогает.';
 }
 $('#optimize').onclick = async () => { try { optRender(await api('action=optimize&val=' + (optOn ? 0 : 1))); toast(optOn ? 'оптимизация включена' : 'оптимизация выключена'); } catch (e) { toast('ошибка'); } };
 (async () => { try { optRender(await api('action=optimize')); } catch (e) {} })();

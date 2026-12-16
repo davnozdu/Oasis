@@ -309,10 +309,12 @@ home)  # default launcher. The system re-assigns the HOME role to com.onyx at ev
           [ -s "$HD" ] && echo "disabled: $(tr '\n' ' ' < "$HD")" ;;
     esac
     ;;
-optimize) # "Optimize system": stop vendor services whose hardware this device does not have (no GPS, NFC, cellular, Miracast).
+optimize) # "Optimize system": stop vendor services this device never uses (Miracast).
     # The launcher is deliberately NOT touched here (that is the personal "ctl.sh home" setting).
     OF=/data/adb/onyxepd.opt
-    OPT_SVCS="wfdhdcphalservice wfdvndservice wifidisplayhalservice vendor.cnd gnss_service vendor.tlocd nqnfc_2_0_hal_service vendor.cas-hal-1-2"
+    # Only Miracast (Wi-Fi Display) helpers. Stopping vendor.cnd, gnss_service, vendor.tlocd, nqnfc and cas-hal as well made
+    # system_server hang a few minutes later (watchdog restart loop, v1.2) - do not add them back.
+    OPT_SVCS="wfdhdcphalservice wfdvndservice wifidisplayhalservice"
     opt_running() { n=0; for x in $OPT_SVCS; do [ "$(getprop init.svc.$x)" = running ] && n=$((n + 1)); done; echo $n; }
     case "$2" in
     on|apply) [ "$2" = on ] && date +%s > "$OF"
