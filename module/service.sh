@@ -30,6 +30,9 @@ while [ $i -lt 180 ]; do
 done
 echo "boot_completed=$(getprop sys.boot_completed)"
 
+# Bluetooth codec properties (AAC VBR, codec list); restarts Bluetooth only when something actually changed
+sh "$MODDIR/btcodec.sh" apply </dev/null &
+
 # the OEC binder service answers late; wait until a getter returns a sane value
 i=0
 while [ $i -lt 60 ]; do
