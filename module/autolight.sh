@@ -46,19 +46,42 @@ lux_now() {
 
 median5() { printf '%s\n' "$@" | sort -n | sed -n '3p'; }
 
-# lux -> "brightness warm"
+# lux -> "brightness warm" (brightness 0..28, warm 0..24; higher warm = yellower)
+# E-Ink is reflective: the frontlight matters most in dim rooms and fades out
+# in bright light / sun, so brightness peaks around 100-250 lux and drops after.
 bucket() {
     L=$1
-    if   [ "$L" -lt 3 ];   then echo "3 16"
-    elif [ "$L" -lt 10 ];  then echo "5 15"
-    elif [ "$L" -lt 30 ];  then echo "8 13"
-    elif [ "$L" -lt 90 ];  then echo "12 11"
-    elif [ "$L" -lt 250 ]; then echo "16 9"
-    elif [ "$L" -lt 800 ]; then echo "22 6"
-    else                        echo "28 4"
+    if   [ "$L" -lt 3 ];    then echo "2 20"
+    elif [ "$L" -lt 10 ];   then echo "3 18"
+    elif [ "$L" -lt 30 ];   then echo "6 15"
+    elif [ "$L" -lt 100 ];  then echo "10 11"
+    elif [ "$L" -lt 250 ];  then echo "12 8"
+    elif [ "$L" -lt 500 ];  then echo "8 5"
+    elif [ "$L" -lt 1000 ]; then echo "4 3"
+    elif [ "$L" -lt 3000 ]; then echo "2 2"
+    else                         echo "0 0"
     fi
 }
 
+# extra warmth by local time: night reading gets the yellowest light
+time_warm() {
+    h=$(date +%H); h=${h#0}; [ -z "$h" ] && h=0
+    if   [ "$h" -ge 23 ] || [ "$h" -lt 6 ]; then echo 4
+    elif [ "$h" -ge 21 ]; then echo 3
+    elif [ "$h" -ge 19 ]; then echo 2
+    elif [ "$h" -ge 6 ] && [ "$h" -lt 8 ]; then echo 1
+    else echo 0; fi
+}
+
+# move $1 toward $2 by at most $3
+approach() {
+    d=$(( $2 - $1 ))
+    if   [ "$d" -gt "$3" ]; then echo $(( $1 + $3 ))
+    elif [ "$d" -lt -"$3" ]; then echo $(( $1 - $3 ))
+    else echo "$2"; fi
+}
+
+IDLE=0
 S1=0; S2=0; S3=0; S4=0; S5=0
 PEND=""; PENDN=0; ZN=0
 BIASF=/data/adb/onyxepd.ctbias
@@ -77,6 +100,8 @@ while [ -f "$FLAG" ]; do
     if [ -n "$M" ] && { [ "$M" -gt 0 ] || [ "$ZN" -ge 3 ]; }; then
         set -- $(bucket "$M")
         nb=$1; nc=$2
+        # time-of-day warmth only matters when the light is actually on
+        [ "$nb" -gt 0 ] && nc=$((nc + $(time_warm)))
         bias=$(cat "$BIASF" 2>/dev/null)
         case "$bias" in ''|*[!0-9-]*) bias=0 ;; esac
         nc=$((nc + bias))
@@ -84,13 +109,19 @@ while [ -f "$FLAG" ]; do
         [ "$nc" -gt 24 ] && nc=24
         if [ "$nb $nc" = "$PEND" ]; then PENDN=$((PENDN + 1)); else PEND="$nb $nc"; PENDN=1; fi
         cb=$(cat "$BR" 2>/dev/null); cc=$(cat "$CT" 2>/dev/null)
-        if [ -f "$MIXF" ]; then want="$nb $nc"; else want="$nb $cc"; fi
-        if [ "$PENDN" -ge 2 ] && [ "$want" != "$cb $cc" ]; then
-            echo "$nb" > "$BR" 2>/dev/null
-            [ -f "$MIXF" ] && echo "$nc" > "$CT" 2>/dev/null
+        case "$cb" in ''|*[!0-9]*) cb=$nb ;; esac
+        case "$cc" in ''|*[!0-9]*) cc=$nc ;; esac
+        if [ "$PENDN" -ge 2 ]; then
+            # glide: max 2 brightness / 1 warmth step per tick, no sudden jumps
+            ab=$(approach "$cb" "$nb" 2)
+            ac=$(approach "$cc" "$nc" 1)
+            [ "$ab" != "$cb" ] && echo "$ab" > "$BR" 2>/dev/null
+            [ -f "$MIXF" ] && [ "$ac" != "$cc" ] && echo "$ac" > "$CT" 2>/dev/null
+            if [ "$ab" = "$nb" ] && { [ ! -f "$MIXF" ] || [ "$ac" = "$nc" ]; }; then
+                IDLE=$((IDLE + 1)); else IDLE=0; fi
         fi
     fi
-    sleep "$INTERVAL"
+    if [ "$IDLE" -ge 5 ]; then sleep $((INTERVAL * 3)); else sleep "$INTERVAL"; fi
 done
 
 rm -f "$PIDF"

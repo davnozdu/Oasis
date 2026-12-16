@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="light only">
+<title>onyxepd — экран и свет</title>
+<style>
+  /* E-Ink: только чёрное на белом, никаких анимаций, теней, градиентов и серых
+     полутонов. Выбранное состояние — инверсия (белое на чёрном) и галочка. */
+  :root { color-scheme: light only; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+      animation: none !important; transition: none !important; }
+  html, body { background:#fff; color:#000; }
+  body { margin:0; padding:14px 14px 90px; font:20px/1.4 sans-serif; }
+  h1 { font-size:26px; margin:0 0 4px; font-weight:700; }
+  .sub { font-size:17px; margin-bottom:14px; }
+  .card { border:3px solid #000; padding:12px; margin-bottom:14px; background:#fff; }
+  .card h2 { font-size:19px; margin:0 0 10px; padding-bottom:6px; border-bottom:3px solid #000;
+             font-weight:700; text-transform:uppercase; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  button { flex:1 1 auto; min-width:92px; min-height:58px; padding:8px 10px; font:inherit; font-weight:700;
+           border:3px solid #000; border-radius:0; background:#fff; color:#000; }
+  button:active, button.on { background:#000; color:#fff; }
+  button.on::before { content:"✓ "; }
+  button.warn { border-style:dashed; }
+  button.step { flex:0 0 64px; min-width:64px; font-size:30px; line-height:1; }
+  .kv { display:flex; justify-content:space-between; padding:6px 0; border-bottom:2px solid #000; }
+  .kv:last-child { border-bottom:0; }
+  .kv span:last-child { font-weight:700; }
+  .field { display:flex; justify-content:space-between; margin:14px 0 6px; font-size:19px; }
+  .val { font-weight:700; min-width:3ch; text-align:right; }
+  .slider { display:flex; gap:10px; align-items:center; }
+  input[type=range] { flex:1 1 auto; width:100%; height:58px; margin:0; background:transparent;
+                      -webkit-appearance:none; appearance:none; }
+  input[type=range]::-webkit-slider-runnable-track { height:14px; background:#fff; border:3px solid #000; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:34px; height:50px;
+                      margin-top:-19px; background:#000; border:3px solid #000; border-radius:0; }
+  .hint { font-size:17px; margin-top:10px; }
+  .toast { position:fixed; left:14px; right:14px; bottom:14px; background:#000; color:#fff;
+           padding:14px; font-weight:700; display:none; }
+  .toast.show { display:block; }
+</style>
+</head>
+<body>
+<h1>Экран и свет</h1>
+<div class="sub">onyxepd · Boox Palma</div>
+
+<div class="card">
+  <h2>Подсветка</h2>
+  <div class="row">
+    <button id="al">Авто по датчику</button>
+    <button id="mix">Тёплый свет в авто</button>
+  </div>
+  <div class="hint" id="luxinfo">–</div>
+  <div class="field"><span>Яркость (0…28)</span><span class="val" id="brv">–</span></div>
+  <div class="slider"><button class="step" data-step="br:-1">−</button>
+    <input type="range" id="br" min="0" max="28" step="1">
+    <button class="step" data-step="br:1">+</button></div>
+  <div class="field"><span>Тёплый свет (0…24)</span><span class="val" id="ctv">–</span></div>
+  <div class="slider"><button class="step" data-step="ct:-1">−</button>
+    <input type="range" id="ct" min="0" max="24" step="1">
+    <button class="step" data-step="ct:1">+</button></div>
+  <div class="field"><span>Сдвиг тёплоты в авто (−12…12)</span><span class="val" id="biasv">–</span></div>
+  <div class="slider"><button class="step" data-step="bias:-1">−</button>
+    <input type="range" id="bias" min="-12" max="12" step="1">
+    <button class="step" data-step="bias:1">+</button></div>
+  <div class="hint">Ночью авто добавляет жёлтого сам. «Сдвиг» делает его теплее или холоднее везде.</div>
+</div>
+
+<div class="card">
+  <h2>Сейчас</h2>
+  <div id="status"><div class="kv"><span>загрузка…</span><span></span></div></div>
+  <div class="row" style="margin-top:10px"><button id="refresh">Обновить</button></div>
+</div>
+
+<div class="card">
+  <h2>Пресет экрана</h2>
+  <div class="row">
+    <button data-preset="max">max</button>
+    <button data-preset="fast">fast</button>
+    <button data-preset="balanced">balanced</button>
+    <button data-preset="clean">clean</button>
+  </div>
+  <div class="hint">max — быстрее всего, но «грязнее»; clean — чище, зато чаще вспышки.</div>
+</div>
+
+<div class="card">
+  <h2>Тонкая настройка</h2>
+  <div class="field"><span>gcInterval — чистка каждые N</span><span class="val" id="gcv">–</span></div>
+  <div class="slider"><button class="step" data-step="gc:-1">−</button>
+    <input type="range" id="gc" min="1" max="60" step="1">
+    <button class="step" data-step="gc:1">+</button></div>
+  <div class="field"><span>turbo — A2 (0…6)</span><span class="val" id="turbov">–</span></div>
+  <div class="slider"><button class="step" data-step="turbo:-1">−</button>
+    <input type="range" id="turbo" min="0" max="6" step="1">
+    <button class="step" data-step="turbo:1">+</button></div>
+  <div class="field"><span>a2_mode_type (0…1)</span><span class="val" id="a2typev">–</span></div>
+  <div class="slider"><button class="step" data-step="a2type:-1">−</button>
+    <input type="range" id="a2type" min="0" max="1" step="1">
+    <button class="step" data-step="a2type:1">+</button></div>
+  <div class="row" style="margin-top:14px"><button id="pin">Пришпилить UI-схему</button></div>
+  <div class="hint">Пришпиленная схема убирает полные вспышки; накопленную «грязь» снимает gcInterval.</div>
+</div>
+
+<div class="card">
+  <h2>Процессор</h2>
+  <div class="row">
+    <button data-cpu="read">чтение</button>
+    <button data-cpu="eco">eco</button>
+    <button data-cpu="auto">auto</button>
+    <button data-cpu="perf">perf</button>
+    <button data-cpu="off">заводской</button>
+  </div>
+  <div id="cpuinfo" class="hint">–</div>
+</div>
+
+<div class="card">
+  <h2>Служебное</h2>
+  <div class="row">
+    <button id="restore" class="warn">Сброс к заводским</button>
+    <button id="softreboot" class="warn">Мягкая перезагрузка</button>
+  </div>
+  <div class="hint">Опасные кнопки срабатывают со второго нажатия.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+let state = {}, lastJson = '', busy = 0;
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Два транспорта: в WebUI-приложении (WebUI X / KernelSU / MMRL) страница ходит
+// в оболочку через ksu.exec; в обычном браузере (ctl.sh web start) — через CGI.
+const CGI = '/data/adb/modules/onyxepd/webroot/cgi-bin/api';
+function ksuExec(cmd) {
+  return new Promise((resolve, reject) => {
+    const cb = 'ksu_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    window[cb] = (code, out, err) => { delete window[cb]; code === 0 ? resolve(out) : reject(new Error(err || 'exit ' + code)); };
+    try { ksu.exec(cmd, '{}', cb); } catch (e) { delete window[cb]; reject(e); }
+  });
+}
+async function api(q) {
+  if (window.ksu && typeof ksu.exec === 'function') {
+    q = q.replace(/[^\w=&.\-]/g, '');            // в оболочку попадают только простые токены
+    const out = await ksuExec(`QUERY_STRING='${q}' sh ${CGI}`);
+    return JSON.parse(out.slice(out.indexOf('{')));  // отрезаем CGI-заголовок
+  }
+  const r = await fetch('cgi-bin/api?' + q, { cache: 'no-store' });
+  return r.json();
+}
+
+const SLIDERS = ['br', 'ct', 'bias', 'gc', 'turbo', 'a2type'];
+
+function setSlider(id, v) {
+  if (busy) return;                      // не двигаем ползунок под пальцем
+  $('#' + id).value = v;
+  $('#' + id + 'v').textContent = v;
+}
+
+function render(s) {
+  const js = JSON.stringify(s);
+  if (js === lastJson) return;           // E-Ink: перерисовываем только при изменениях
+  lastJson = js; state = s;
+  const rows = [
+    ['режим', s.mode_name || s.mode],
+    ['turbo', s.turbo],
+    ['gcInterval', s.gc],
+    ['antiFlicker', s.af],
+    ['animationDuration', s.anim],
+    ['a2_mode_type', s.a2type],
+    ['схема пришпилена', s.pin ? 'да' : 'нет'],
+    ['модуль ядра', s.module ? 'загружен' : 'нет'],
+  ];
+  $('#status').innerHTML = rows.map(([k, v]) =>
+    `<div class="kv"><span>${k}</span><span>${v ?? '–'}</span></div>`).join('');
+  setSlider('br', s.br || 0);
+  setSlider('ct', s.ct || 0);
+  setSlider('bias', s.ctbias || 0);
+  setSlider('gc', s.gc > 0 ? s.gc : 20);
+  setSlider('turbo', s.turbo >= 0 ? s.turbo : 0);
+  setSlider('a2type', s.a2type >= 0 ? s.a2type : 0);
+  $('#al').classList.toggle('on', !!s.autolight);
+  $('#mix').classList.toggle('on', !!s.ctmix);
+  $('#luxinfo').textContent = 'датчик: ' + (s.lux || '?') + ' лк'
+    + (s.autolight ? ' · яркость и тёплый свет подстраиваются сами' : ' · авто выключено');
+  $('#cpuinfo').textContent = s.cpud
+    ? `little ${Math.round(s.cur_l / 1000)} МГц · big ${Math.round(s.cur_b / 1000)} МГц · профиль: ${s.cprof}`
+    : 'демон выключен, заводские значения';
+  $$('[data-cpu]').forEach(b => b.classList.toggle('on',
+    b.dataset.cpu === 'off' ? !s.cpud : (s.cpud && s.cprof === b.dataset.cpu)));
+  $('#pin').classList.toggle('on', !!s.pin);
+  $$('[data-preset]').forEach(b => b.classList.toggle('on', s.preset === b.dataset.preset));
+}
+
+async function call(q, msg) {
+  if (msg) toast(msg);
+  try { render(await api(q)); } catch (e) { toast('ошибка: ' + e.message); }
+}
+const refresh = () => call('action=status');
+
+$$('[data-preset]').forEach(b => b.onclick = () => call('action=preset&name=' + b.dataset.preset, 'применяю ' + b.dataset.preset));
+$$('[data-cpu]').forEach(b => b.onclick = () => call('action=cpu&profile=' + b.dataset.cpu, 'cpu: ' + b.dataset.cpu));
+$('#al').onclick = () => call('action=autolight&val=' + (state.autolight ? 0 : 1), state.autolight ? 'авто выключено' : 'авто включено');
+$('#mix').onclick = () => call('action=mix&val=' + (state.ctmix ? 0 : 1), state.ctmix ? 'тёплый свет зафиксирован' : 'тёплый свет следует за авто');
+$('#pin').onclick = () => call('action=pin&val=' + (state.pin ? 0 : 1), state.pin ? 'отпущено' : 'пришпилено');
+$('#refresh').onclick = () => { lastJson = ''; refresh(); };
+
+// как слайдер применяется на устройстве
+function apply(id) {
+  const v = $('#' + id).value;
+  if (id === 'br' || id === 'ct') return call(`action=light&${id}=${v}`);
+  if (id === 'bias') return call('action=bias&val=' + v);
+  return call(`action=set&key=${id}&val=${v}`, id + ' = ' + v);
+}
+for (const id of SLIDERS) {
+  const el = $('#' + id);
+  el.oninput = () => { busy = 1; $('#' + id + 'v').textContent = el.value; };
+  el.onchange = async () => { await apply(id); busy = 0; };
+}
+$$('[data-step]').forEach(b => b.onclick = async () => {
+  const [id, d] = b.dataset.step.split(':');
+  const el = $('#' + id);
+  const v = Math.min(+el.max, Math.max(+el.min, +el.value + +d));
+  if (v === +el.value) return;
+  el.value = v; $('#' + id + 'v').textContent = v;
+  busy = 1; await apply(id); busy = 0;
+});
+
+// опасные кнопки: второе нажатие в течение 4 секунд подтверждает (без диалогов)
+function armed(btn, label, action) {
+  const text = btn.textContent;
+  btn.onclick = () => {
+    if (btn._armed) { btn._armed = 0; btn.textContent = text; btn.classList.remove('on'); action(); return; }
+    btn._armed = 1; btn.textContent = 'Точно? ' + label; btn.classList.add('on');
+    setTimeout(() => { btn._armed = 0; btn.textContent = text; btn.classList.remove('on'); }, 4000);
+  };
+}
+armed($('#restore'), 'нажмите ещё раз', () => call('action=restore', 'сброс'));
+armed($('#softreboot'), 'нажмите ещё раз', async () => { toast('перезапуск…'); try { await api('action=softreboot'); } catch (e) {} });
+
+refresh();
+setInterval(() => { if (!busy && !document.hidden) refresh(); }, 30000);
+</script>
+</body>
+</html>

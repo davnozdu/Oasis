@@ -230,7 +230,7 @@ web)
         touch /data/adb/onyxepd.web
         kill_by_pidfile /data/adb/onyxepd.webpid "httpd"
         sleep 0.3
-        ( $BB httpd -f -p "$PORT" -h "$MODDIR/www" >/dev/null 2>&1 & echo $! > /data/adb/onyxepd.webpid )
+        ( $BB httpd -f -p "$PORT" -h "$MODDIR/webroot" >/dev/null 2>&1 & echo $! > /data/adb/onyxepd.webpid )
         sleep 0.3
         echo "web: http://$(ip addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p'):$PORT/"
         ;;
