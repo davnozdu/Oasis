@@ -25,7 +25,7 @@ public class MotionWatch {
     static Sensor motion, still, acc;
     static String stateFile;
     static boolean verbose;
-    static Handler h;
+    static Handler h, hs;   // h: logic thread, hs: sensor callbacks (must not be blocked by sample())
     static String state = "";
 
     static void emit(String why, String st, double tilt, double jitter) {
@@ -66,7 +66,7 @@ public class MotionWatch {
             }
             public void onAccuracyChanged(Sensor s, int c) {}
         };
-        sm.registerListener(l, acc, 20000, h);
+        sm.registerListener(l, acc, 20000, hs);
         try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
         sm.unregisterListener(l);
         synchronized (a) {
@@ -94,6 +94,9 @@ public class MotionWatch {
         HandlerThread ht = new HandlerThread("motionwatch");
         ht.start();
         h = new Handler(ht.getLooper());
+        HandlerThread ht2 = new HandlerThread("motionwatch-sensor");
+        ht2.start();
+        hs = new Handler(ht2.getLooper());
         // initial state from one look, then arm: motion if it is still, stationary if it is moving
         h.post(() -> {
             double[] tj = sample(500);
