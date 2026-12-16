@@ -1,0 +1,6 @@
+id=onyxepd
+name=Onyx EPD waveform hook
+version=v1.0
+versionCode=1
+author=Hermes
+description=Loads onyx_epd_api.ko (EPD driver internals) and applies a waveform substitution from /data/adb/onyxepd.conf. Control script: /data/adb/onyxepd/ctl.sh

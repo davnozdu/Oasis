@@ -1,0 +1,152 @@
+#!/system/bin/sh
+# CGI endpoint for the onyxepd web UI.  Busybox httpd passes the query in
+# QUERY_STRING; everything here goes through ctl.sh so the CLI and the web UI
+# can never drift apart.
+
+CTL=/data/adb/modules/onyxepd/ctl.sh
+CONF=/data/adb/onyxepd.conf
+PINFLAG=/data/adb/onyxepd.pin
+
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+
+q="$QUERY_STRING"
+act=$(printf '%s' "$q" | tr '&?' '\n\n' | sed -n 's/^action=//p' | head -1)
+getv() { printf '%s' "$q" | tr '&' '\n' | sed -n "s/^$1=//p" | head -1; }
+
+is_uint() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac
+}
+is_int() {
+    case "$1" in ''|-|*[!0-9-]*) return 1 ;; *-*-*) return 1 ;; *) return 0 ;; esac
+}
+
+g() { service call oec_service "$1" 2>/dev/null | awk '{print $3}' | tr -d '\r\n'; }
+h2d() { printf "%d" "0x$1" 2>/dev/null || echo -1; }
+pin_state() { [ -f "$PINFLAG" ] && echo 1 || echo 0; }
+
+mode_name() {
+    case "$1" in
+    0) echo "Normal" ;; 1) echo "DU" ;; 2) echo "A2" ;; 3) echo "Regal" ;; 4) echo "X" ;;
+    *) echo "$1" ;;
+    esac
+}
+
+cpu_profile_name() {
+    [ -f /data/adb/onyxepd.cpud ] || { echo off; return; }
+    lo=$(sed -n 's/^LOW_ON=//p' /data/adb/onyxepd.cpu 2>/dev/null | head -1)
+    hi=$(sed -n 's/^HIGH_ON=//p' /data/adb/onyxepd.cpu 2>/dev/null | head -1)
+    case "${lo}:${hi}" in
+    300000:614400)  echo eco ;;
+    300000:806400)  echo read ;;
+    300000:1056000) echo auto ;;
+    1305600:1401600) echo perf ;;
+    *) echo custom ;;
+    esac
+}
+
+status_json() {
+    m=$(h2d "$(g 26)"); t=$(h2d "$(g 43)"); d=$(h2d "$(g 45)")
+    gc=$(h2d "$(g 47)"); af=$(h2d "$(g 49)")
+    a2=$(sed -n 's/^a2type=//p' /data/adb/onyxepd.a2 2>/dev/null | head -1)
+    is_int "$a2" || a2=-1
+    mod=0; [ -d /sys/module/onyxepd ] && mod=1
+    pre=$(sed -n 's/^preset=//p' "$CONF" 2>/dev/null | head -1 | tr -cd 'a-zA-Z0-9_-')
+    cprof=$(cpu_profile_name)
+    al=0; [ -f /data/adb/onyxepd.autolight ] && al=1
+    lx=$(cat /data/adb/onyxepd.lux 2>/dev/null | tr -cd '0-9.')
+    [ -z "$lx" ] && lx=$(dumpsys sensorservice 2>/dev/null | awk '
+        /: last [0-9]+ events/ { sec = ($0 ~ /Ambient Light/) }
+        sec && /\(ts=/ { last = $0 }
+        END { print last }' | sed -n 's/.*) \([0-9.]*\),.*/\1/p')
+    bias=$(cat /data/adb/onyxepd.ctbias 2>/dev/null); is_int "$bias" || bias=0
+    mix=0; [ -f /data/adb/onyxepd.ctmix ] && mix=1
+    br=$(cat /sys/class/backlight/onyx_bl_br/brightness 2>/dev/null); is_uint "$br" || br=0
+    ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness 2>/dev/null); is_uint "$ct" || ct=0
+    cml=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)
+    cmb=$(cat /sys/devices/system/cpu/cpu4/cpufreq/scaling_cur_freq 2>/dev/null)
+    printf '{"mode":%s,"mode_name":"%s","turbo":%s,"anim":%s,"gc":%s,"af":%s,"a2type":%s,"module":%s,"pin":%s,"preset":"%s","cpud":%s,"cprof":"%s","cur_l":"%s","cur_b":"%s","br":%s,"ct":%s,"autolight":%s,"lux":"%s","ctbias":%s,"ctmix":%s}\n' \
+        "${m:--1}" "$(mode_name "$m")" "${t:--1}" "${d:--1}" "${gc:--1}" "${af:--1}" \
+        "$a2" "$mod" "$(pin_state)" "$pre" \
+        "$([ -f /data/adb/onyxepd.cpud ] && echo 1 || echo 0)" "$cprof" "${cml:--}" "${cmb:--}" \
+        "$br" "$ct" "$al" "${lx:-?}" "$bias" "$mix"
+}
+
+case "$act" in
+status)
+    status_json
+    ;;
+preset)
+    n=$(getv name)
+    case "$n" in
+    extreme|max|fast|balanced|clean|quality)
+        sh "$CTL" preset "$n" >/dev/null 2>&1
+        ;;
+    esac
+    status_json
+    ;;
+set)
+    k=$(getv key); v=$(getv val)
+    case "$k" in
+    mode|turbo|gc|af|anim|a2type)
+        if is_uint "$v"; then
+            sh "$CTL" set "$k" "$v" >/dev/null 2>&1
+        fi
+        ;;
+    esac
+    status_json
+    ;;
+pin)
+    v=$(getv val)
+    if [ "$v" = "1" ]; then
+        sh "$CTL" pin on 1 >/dev/null 2>&1
+        echo '{"pin":1}'
+    else
+        sh "$CTL" pin off >/dev/null 2>&1
+        echo '{"pin":0}'
+    fi
+    ;;
+autolight)
+    v=$(getv val)
+    if [ "$v" = "1" ]; then sh "$CTL" light auto on >/dev/null 2>&1
+    else sh "$CTL" light auto off >/dev/null 2>&1; fi
+    status_json
+    ;;
+mix)
+    v=$(getv val)
+    if [ "$v" = "1" ]; then sh "$CTL" light mix on >/dev/null 2>&1
+    else sh "$CTL" light mix off >/dev/null 2>&1; fi
+    status_json
+    ;;
+bias)
+    v=$(getv val)
+    is_int "$v" && sh "$CTL" light bias "$v" >/dev/null 2>&1
+    status_json
+    ;;
+light)
+    b=$(getv br); c=$(getv ct)
+    is_uint "$b" && echo "$b" > /sys/class/backlight/onyx_bl_br/brightness 2>/dev/null
+    is_uint "$c" && echo "$c" > /sys/class/backlight/onyx_bl_ct/brightness 2>/dev/null
+    status_json
+    ;;
+cpu)
+    pr=$(getv profile)
+    case "$pr" in
+    eco|read|auto|perf|off)
+        sh "$CTL" cpu "$pr" >/dev/null 2>&1
+        ;;
+    esac
+    status_json
+    ;;
+restore)
+    sh "$CTL" restore >/dev/null 2>&1
+    rm -f "$PINFLAG" /data/adb/onyxepd.a2
+    status_json
+    ;;
+softreboot)
+    echo '{"ok":1}'
+    ( sleep 1; setprop ctl.restart zygote ) &
+    ;;
+*)
+    echo '{"error":"unknown action"}'
+    ;;
+esac

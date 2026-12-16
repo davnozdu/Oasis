@@ -1,5 +1,6 @@
 *.o
 *.ko
+!module/onyx_epd_api.ko
 *.elf
 *.img
 *.dex

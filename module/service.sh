@@ -1,0 +1,76 @@
+#!/system/bin/sh
+# Boot hook: load the EPD internals module, then apply the saved preset.
+MODDIR=${0%/*}
+KO="$MODDIR/onyx_epd_api.ko"
+CONF=/data/adb/onyxepd.conf
+LOG=/data/adb/onyxepd.log
+CTL="$MODDIR/ctl.sh"
+P=/sys/module/onyxepd/parameters
+
+exec >>"$LOG" 2>&1
+echo "--- $(date) boot hook"
+
+i=0
+while [ $i -lt 30 ]; do
+    [ -d /sys/module ] && break
+    sleep 1; i=$((i + 1))
+done
+[ -d "$P" ] || { insmod "$KO" && echo "insmod ok" || echo "insmod failed"; }
+
+i=0
+while [ $i -lt 180 ]; do
+    [ "$(getprop sys.boot_completed)" = "1" ] && break
+    sleep 2; i=$((i + 2))
+done
+echo "boot_completed=$(getprop sys.boot_completed)"
+
+# the OEC binder service answers late; wait until a getter returns a sane value
+i=0
+while [ $i -lt 60 ]; do
+    V=$(service call oec_service 47 2>/dev/null | awk '{print $3}')
+    case "$V" in ""|*ffffffff*) sleep 2; i=$((i + 1)); continue ;; esac
+    break
+done
+echo "oec ready after $((i * 2))s (gcInterval reply $V)"
+
+if [ -s "$CONF" ]; then
+    if [ -f /data/adb/onyxepd.failed ]; then
+        echo "previous apply failed; skipping (remove /data/adb/onyxepd.failed to retry)"
+    else
+        touch /data/adb/onyxepd.failed
+
+        PRESET=$(grep -m1 '^preset=' "$CONF" | cut -d= -f2)
+        [ -n "$PRESET" ] && sh "$CTL" preset "$PRESET" && echo "preset=$PRESET applied"
+
+        while read -r kind key val; do
+            case "$kind" in
+            oec) sh "$CTL" set "$key" "$val" ;;
+            ebc) [ "$key" = "a2_mode_type" ] && sh "$CTL" a2type "$val" ;;
+            wf)  echo "wf override not applied automatically (unsafe)" ;;
+            esac
+        done < "$CONF"
+
+        rm -f /data/adb/onyxepd.failed
+        echo "done: $(sh "$CTL" status | head -1)"
+    fi
+else
+    echo "no config, nothing to apply"
+fi
+
+# Start optional daemons before delayed re-apply so they are up immediately
+[ -f /data/adb/onyxepd.web ]       && sh "$CTL" web start && echo "web started"
+[ -f /data/adb/onyxepd.pin ]       && sh "$CTL" pin on 1 && echo "scheme pinned"
+echo 60 > /proc/sys/vm/swappiness 2>/dev/null
+[ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
+[ -f /data/adb/onyxepd.wake ]      && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
+[ -f /data/adb/onyxepd.boost.on ]  && setsid sh "$MODDIR/boostd.sh" </dev/null >/dev/null 2>&1 & echo "touch boost started"
+[ -f /data/adb/onyxepd.cpud ]      && setsid sh "$MODDIR/cpud.sh" </dev/null >/dev/null 2>&1 & echo "cpu daemon started"
+
+# the OEC service accepts per-app values only once an app is resumed, so
+# re-apply a couple of times while the user is still on the launcher
+if [ -n "$PRESET" ]; then
+    for d in 20 45; do
+        sleep "$d"
+        sh "$CTL" preset "$PRESET" >/dev/null 2>&1 && echo "re-applied at +${d}s"
+    done
+fi
