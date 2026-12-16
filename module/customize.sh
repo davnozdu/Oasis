@@ -14,7 +14,7 @@ fi
 
 # executable scripts, plain data files
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh homeguard.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
+for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh homeguard.sh audioboost.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
 set_perm "$MODPATH/webroot/cgi-bin/api" 0 0 0755
@@ -37,6 +37,16 @@ if [ -f /system/lib64/libbluetooth_qti_jni.so ] && bt_build_jni /system/lib64/li
 else
   rm -rf "$MODPATH/system"
   ui_print "  Bluetooth codec patch skipped (different firmware); everything else is installed"
+fi
+
+# Headphone loudness: a flatter media volume curve for headsets (stock: only the top step is audible). Level 2 by default,
+# change with `sh /data/adb/modules/onyxepd/audioboost.sh set 0|1|2|3`. Built from the device's own file; skipped if it differs.
+. "$MODPATH/audioboost.sh"
+ABL=$(sed -n 's/^audioboost=//p' /data/adb/onyxepd.bt 2>/dev/null | tail -1); [ -n "$ABL" ] || ABL=2
+if audio_build /vendor/etc/audio_policy_volumes.xml "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" "$ABL"; then
+  [ "$ABL" = 0 ] || { set_perm "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" 0 0 0644 u:object_r:vendor_configs_file:s0; ui_print "- Headphones: louder volume curve (level $ABL)"; }
+else
+  ui_print "  Headphone loudness skipped (different audio policy file)"
 fi
 
 # first install only: enable the two features that make the difference; never overwrite the user's own files.
