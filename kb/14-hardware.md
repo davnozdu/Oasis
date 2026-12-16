@@ -17,7 +17,10 @@ video32/33 — Venus-декодер (HW-декод видео есть, но п�
 ## Светодиоды (все пишутся, проверено записью)
 `led:torch_0/1` max 500 — фонарик; `led:flash_0/1` max 1500 — вспышка; `leds/red|green|blue` max 255 —
 RGB-индикатор (сейчас синий стоит в 255 с триггером timer, никакой логики за этим нет);
-`leds/mmc0::` — активность microSD. Всё это **не используется софтом** и годится под статусы.
+`leds/mmc0::` — активность microSD.
+ВАЖНО (проверено визуально): RGB-индикатор **не распаян** — запись brightness проходит, DT полный
+(`qcom,tri-led`, у синего `onyx,indicate-system-run`), но ни один цвет не светится. Вибромотор
+(`qcom,vibrator@5700`) в DT есть, но `status=disabled` и `timed_output` пуст.
 
 ## Питание/АЦП/термо
 power_supply: battery, bms, main, pc_port, usb (USB_PD). АЦП PMI632 (vbat 4420 мВ, bat_id, bat_therm)

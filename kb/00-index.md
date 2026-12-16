@@ -22,6 +22,7 @@
   11-levers-and-ideas.md  рычаги: эффект/риск/как проверять (ранжировано)
   12-text-legibility.md   тонкий текст при быстрой прокрутке: что реально влияет
   14-hardware.md          железо: датчики, светодиоды, камера, чего нет (полностью см. docs/palma-hardware-inventory.md)
+  15-kernel.md            ядро: schedtune, I/O, аффинити, HZ, замер каденции (полностью см. docs/palma-kernel-tuning.md)
 
 Сырые дампы (большие, не в git): ../audit/dev/ — boot.img, Image, dtbo.img, framework.jar,
 framework-res.apk, kallsyms.txt, w.wbf, логи.
@@ -29,4 +30,4 @@ framework-res.apk, kallsyms.txt, w.wbf, логи.
 
 Модуль: /data/adb/modules/onyxepd (ctl.sh, service.sh, onyx_epd_api.ko) — peek/peekq/dget/dset/poke/wf/call.
 
-Доп.: модем/радио — см. 13-modem.md; бэкап NV: ../audit/modem_backup_20261216/ (не публиковать).- 14-final-tuning.md  итоговая настройка: BLACK 0xC0, turbo по группам, smartd
+  13-modem.md             модем: подсистема жива, но GSM-железа на плате нет- 16-final-tuning.md      итоговая настройка: BLACK 0xC0, turbo по группам, smartd

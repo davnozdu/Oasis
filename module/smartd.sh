@@ -10,7 +10,7 @@
 # except the log line on a change.
 #
 #   param keys all|paging   (all: volume keys page in every app [firmware setting]; paging: only apps marked "paging")
-#   profile <group> <turbo> <gc> [scroll_turbo|-] [contrast, default 30]    app <package> <group> [video] [paging]    param scroll_lines <n>
+#   profile <group> <turbo> <gc> [scroll_turbo|-] [contrast, default 30; shipped profiles use 60 and 30 for video]    app <package> <group> [video] [paging]    param scroll_lines <n>
 # usage: smartd.sh | smartd.sh once
 MODDIR=${0%/*}
 FLAG=/data/adb/onyxepd.smart.on
@@ -27,11 +27,11 @@ PAGEF=/dev/.onyxepd.smart.paging
 
 default_conf() {
 cat <<'EOT'
-profile reader 1 30 4
-profile news 3 60 5
-profile social 4 120 6
-profile video 6 999 - 10
-profile default 3 120 5
+profile reader 1 30 4 60
+profile news 3 60 5 60
+profile social 4 120 6 60
+profile video 6 999 - 30
+profile default 3 120 5 60
 app com.flyersoft.moonreaderp reader paging
 app org.telegram.messenger social video
 param scroll_lines 60

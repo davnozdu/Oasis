@@ -1,7 +1,7 @@
 # 01. Железо и панель
 
 ПРОВЕРЕНО на устройстве:
-- Модель: BOOX Palma (2A7B00F3), Android 11, userdebug, Magisk.
+- Модель: BOOX Palma (<serial>), Android 11, userdebug, Magisk.
 - Ядро: 4.19.157-perf-g062d828d2705-dirty #74 SMP PREEMPT, clang 10 (NDK), сборка 2025-02-10.
 - Вендор: `ro.vendor.build.onyxid=2025-06-17_20-38_4.0.2-rel_0617_d4b9d37036`.
 - Экран: 824x1648, 300 dpi, режим 60 fps в DisplayInfo, 16 градаций.

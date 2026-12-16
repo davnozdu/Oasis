@@ -1,17 +1,10 @@
-# onyxepd — Magisk-модуль для BOOX Palma
+# onyxepd — модуль (исходники)
 
-Копия модуля, установленного на устройстве в `/data/adb/modules/onyxepd` (снята 2026-12-16).
-Содержит `onyx_epd_api.ko` (собран из `../onyxepd_src`), скрипты управления и веб-интерфейс (порт 8420).
+Содержимое Magisk-модуля. Релизный zip собирает GitHub Actions (`tools/build_module_zip.sh`), описание проекта в корневом `README.md`.
 
-Установка: упаковать содержимое этой папки в zip (в корне `module.prop`) и поставить через Magisk,
-либо скопировать в `/data/adb/modules/onyxepd` и перезагрузиться. Управление: `ctl.sh`.
+Локальная сборка: положите `module/camprobe.jar` (его собирает CI из `module/camprobe/*.java`) и выполните `tools/build_module_zip.sh v1.1`.
 
-Внимание: веб-интерфейс слушает `0.0.0.0:8420` без авторизации и выполняет CGI от root
-(см. `../onyxepd_audit_report.md`).
+Файлы: `service.sh` (загрузка), `ctl.sh` (управление), `tcon.sh` (регистры TCON), `smartd.sh` (умный профиль), `wake.sh`,
+`autolight.sh`, `boostd.sh`, `cpud.sh`, `pin.sh`, `webroot/` (WebUI + CGI), `onyx_epd_api.ko` (ядерный помощник, исходники в `onyxepd_src/`).
 
-## WebUI (без браузера)
-
-Модуль содержит `webroot/` — стандартный WebUI модулей Magisk/KernelSU. Откройте его
-кнопкой «Открыть» у модуля в приложении WebUI X (или KernelSU Manager / MMRL):
-страница ходит в оболочку через `ksu.exec`, httpd не нужен. Из обычного браузера
-по-прежнему работает `ctl.sh web start`.
+Внимание: `ctl.sh web start` открывает порт 8420 без авторизации (CGI от root); по умолчанию выключено.

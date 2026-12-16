@@ -6,7 +6,12 @@
 - Userspace: нет rild/qcrild/radio HAL, `ro.radio.noril=yes`, нет фичи telephony, нет iphonesubinfo. Работают ipacm, pd_mapper, ims*.
 - IMEI: через Android недоступен; modemst1/2 — зашифрованный EFS (384/512 блоков заняты); fsg/fsc пустые.
 - Бэкап: audit/modem_backup_20261216/ (SHA256SUMS). Без него не трогать modemst/fsg/fsc/mcfg.
-- Для включения нужны: MBN/NV-профиль с радио, rild+radio HAL с другого образа bengal, снять noril. Не ядро.
+- ИТОГ (после инвентаризации железа, docs/palma-hardware-inventory.md): сотового RF-тракта на плате НЕТ — терморезисторы
+  pa_therm0/rf_pa1_therm = -40000 (не распаяны), нет UIM/слота SIM, baseband=apq, at_mdm0 не отвечает. Модемный DSP жив
+  только ради Wi-Fi-прошивки (QMI 69). Включить GSM нельзя: гипотеза «радио выключено конфигом» ОПРОВЕРГНУТА.
+- Телефонные демоны (ims*, ipacm, port-bridge) на этой плате бесполезны; модуль onyxepd их останавливает. cnss-daemon и dpmd
+  нужны Wi-Fi — не трогать.
+- Бэкап NV (modemst1/2, fsg, fsc) лежит локально в audit/ и в git не входит.
 
 ## Проверка бэкапа и живой системы (Hermes, 2026-12-16)
 

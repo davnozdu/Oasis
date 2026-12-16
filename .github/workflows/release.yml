@@ -1,0 +1,48 @@
+name: release
+# Push a tag like v1.1 (or run manually with a tag name) -> builds camprobe.jar, packs the Magisk module, publishes a GitHub release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag to build and release (e.g. v1.1)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: build camprobe.jar (dex for app_process)
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          AJ=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)/android.jar
+          mkdir -p out/classes
+          javac --release 8 -cp "$AJ" -d out/classes module/camprobe/*.java
+          "$BT/d8" --release --min-api 30 --lib "$AJ" --output out out/classes/*.class
+          (cd out && zip -q camprobe.jar classes.dex)
+          cp out/camprobe.jar module/camprobe.jar
+      - name: check scripts
+        run: |
+          for f in module/*.sh module/customize.sh module/META-INF/com/google/android/update-binary module/webroot/cgi-bin/api; do sh -n "$f"; done
+      - name: pack module
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          sh tools/build_module_zip.sh "$TAG"
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/onyxepd-"$TAG".zip dist/onyxepd-"$TAG".zip.sha256 --clobber
+          else
+            gh release create "$TAG" dist/onyxepd-"$TAG".zip dist/onyxepd-"$TAG".zip.sha256 \
+              --title "Oasis $TAG: E-Ink tuner for BOOX Palma" --notes-file docs/RELEASE_NOTES.md
+          fi
