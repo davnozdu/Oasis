@@ -64,6 +64,14 @@ fi
 [ -f /data/adb/onyxepd.web ]       && sh "$CTL" web start && echo "web started"
 [ -f /data/adb/onyxepd.pin ]       && sh "$CTL" pin on 1 && echo "scheme pinned"
 echo 60 > /proc/sys/vm/swappiness 2>/dev/null
+
+# storage: UFS is flash, so noop beats cfq; larger read-ahead helps big books/PDFs. Volatile -> set at every boot.
+for q in /sys/block/sd[a-f]/queue; do
+    echo noop > "$q/scheduler" 2>/dev/null
+    echo 512 > "$q/read_ahead_kb" 2>/dev/null
+done
+for q in /sys/block/dm-*/queue; do echo 512 > "$q/read_ahead_kb" 2>/dev/null; done
+echo "storage tuning applied"
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
 { [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
