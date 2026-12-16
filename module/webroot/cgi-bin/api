@@ -210,6 +210,23 @@ btcodecs)
     sh /data/adb/modules/onyxepd/btcodec.sh list </dev/null 2>/dev/null | while read -r n st; do printf '%s"%s":%s' "$sep" "$n" "$([ "$st" = on ] && echo 1 || echo 0)"; sep=","; done
     printf '}}\n'
     ;;
+idlewl)
+    # Apps excluded from deep sleep (Doze): /data/adb/onyxepd.idlewl, applied live and at every boot by service.sh
+    WL=/data/adb/onyxepd.idlewl
+    pk=$(getv pkg); v=$(getv val)
+    case "$pk" in ""|*[!A-Za-z0-9._]*) pk="" ;; esac
+    if [ -n "$pk" ]; then
+        touch "$WL"; grep -vx "$pk" "$WL" > "$WL.tmp"; mv "$WL.tmp" "$WL"
+        if [ "$v" = on ]; then echo "$pk" >> "$WL"; cmd deviceidle whitelist "+$pk" >/dev/null 2>&1
+        else cmd deviceidle whitelist "-$pk" >/dev/null 2>&1; fi
+    fi
+    printf '{"apps":['; sep=""
+    for a in $(pm list packages -3 2>/dev/null | sed 's/^package://' | sort); do
+        on=0; grep -qx "$a" "$WL" 2>/dev/null && on=1
+        printf '%s{"p":"%s","on":%s}' "$sep" "$a" "$on"; sep=","
+    done
+    printf ']}\n'
+    ;;
 softreboot)
     echo '{"ok":1}'
     ( sleep 1; setprop ctl.restart zygote ) &

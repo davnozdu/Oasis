@@ -142,6 +142,12 @@
 </div>
 
 <div class="card">
+  <h2>Не усыплять в фоне</h2>
+  <div id="wlist" class="row"></div>
+  <div class="hint">Подсвеченные приложения исключены из глубокого сна (Doze): продолжают работать при погашенном экране, например YouTube. Применяется сразу. Сторонние приложения; больше фоновой работы значит больше расход батареи.</div>
+</div>
+
+<div class="card">
   <h2>Система</h2>
   <div class="row"><button id="optimize">Оптимизировать работу системы</button></div>
   <div id="optinfo" class="hint">Останавливает неиспользуемые службы Miracast. Стандартный лаунчер не трогает.</div>
@@ -333,6 +339,11 @@ function renderBt(r) { $$('[data-bt]').forEach(b => b.classList.toggle('on', !!(
 async function btCall(q, msg) { if (msg) toast(msg); try { renderBt(await api('action=btcodecs' + q)); } catch (e) { toast('ошибка: ' + e.message); } }
 $$('[data-bt]').forEach(b => b.onclick = () => btCall('&codec=' + b.dataset.bt + '&val=' + (b.classList.contains('on') ? 'off' : 'on'), 'применится после перезагрузки'));
 btCall('');
+
+// Исключения из Doze
+function renderWl(r) { const w = $('#wlist'); w.innerHTML = ''; (r.apps || []).forEach(a => { const b = document.createElement('button'); b.textContent = a.p; b.classList.toggle('on', !!a.on); b.onclick = () => wlCall('&pkg=' + a.p + '&val=' + (a.on ? 'off' : 'on')); w.appendChild(b); }); }
+async function wlCall(q) { try { renderWl(await api('action=idlewl' + q)); } catch (e) { toast('ошибка: ' + e.message); } }
+wlCall('');
 </script>
 </body>
 </html>
