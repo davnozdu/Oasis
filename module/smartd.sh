@@ -32,7 +32,7 @@ profile news 3 60 6 60
 profile social 6 120 6 60
 profile video 6 999 - 30
 profile default 3 120 5 60
-profile launcher 5 120 6 60
+profile launcher 6 120 6 60
 app com.flyersoft.moonreaderp reader paging
 app org.telegram.messenger social video
 app com.android.chrome news video

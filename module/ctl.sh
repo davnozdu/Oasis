@@ -286,7 +286,7 @@ home)  # default launcher. The system re-assigns the HOME role to com.onyx at ev
           # the launcher gets the fastest e-ink profile (it is where you scroll through apps)
           SCL=/data/adb/onyxepd.smart
           if [ -s "$SCL" ]; then
-              grep -q "^profile launcher " "$SCL" || echo "profile launcher 5 120 6 60" >> "$SCL"
+              grep -q "^profile launcher " "$SCL" || echo "profile launcher 6 120 6 60" >> "$SCL"
               grep -v "^app ${3%%/*} " "$SCL" > "$SCL.tmp"; echo "app ${3%%/*} launcher" >> "$SCL.tmp"; mv "$SCL.tmp" "$SCL"
           fi
           sh "$0" home apply; sh "$0" home status ;;
