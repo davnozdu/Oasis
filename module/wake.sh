@@ -8,6 +8,8 @@ DPMS=/sys/class/drm/card0-DSI-1/dpms
 EBCSLEEP=/sys/class/ebc/sleep
 BL=/sys/class/backlight/onyx_bl_br/brightness
 FLAG=/data/adb/onyxepd.wake
+TCONF=/data/adb/onyxepd.tcon
+MODDIR=${0%/*}
 PIDF=/data/adb/onyxepd.wake.pid
 LOG=/data/adb/onyxepd.log
 DELAY=${1:-1}
@@ -40,12 +42,21 @@ screen_state() {
 }
 
 prev=$(screen_state)
-while [ -f "$FLAG" ]; do
+while [ -f "$FLAG" ] || [ -f "$TCONF" ]; do
     cur=$(screen_state)
     if [ "$prev" = "0" ] && [ "$cur" = "1" ]; then
         sleep "$DELAY"
-        echo 1 > /sys/class/ebc/update 2>/dev/null && \
-            echo "$(date '+%F %T') wake: full gc refresh" >> "$LOG"
+        if [ -f "$FLAG" ]; then
+            echo 1 > /sys/class/ebc/update 2>/dev/null && \
+                echo "$(date '+%F %T') wake: full gc refresh" >> "$LOG"
+        fi
+        # sleep resets the TCON registers: re-apply the saved tuning (twice, the TCON wakes late)
+        if [ -f "$TCONF" ]; then
+            sh "$MODDIR/tcon.sh" apply >> "$LOG" 2>&1
+            sleep 3
+            sh "$MODDIR/tcon.sh" apply >> "$LOG" 2>&1
+            echo "$(date '+%F %T') wake: tcon tuning re-applied" >> "$LOG"
+        fi
     fi
     prev=$cur
     sleep 1

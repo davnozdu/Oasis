@@ -1,0 +1,47 @@
+cmds 286 unique handlers 46
+0x7000           0053c41c  GET_EBC_BUFFER! 
+0x7001           0053c49c  SET_EBC_SEND_BUFFER! 
+0x7002           0053c63c  GET_EBC_DRIVER_SN! 
+0x7003           0053c6b4  GET_EBC_BUFFER_INFO! 
+0x7004           0053c76c  SET_EBC_LUT_ENABLE -- enable = %d! 
+0x7005-0x7117    0053e6d4  epdc_mmap
+0x7006           0053ad08  
+0x7007           0053ae34  
+0x7008           0053ae9c  
+0x7009           0053af1c  
+0x700a           0053af40  
+0x700b           0053afc0  
+0x700c           0053b040  
+0x700d           0053b058  
+0x700e           0053b0d4  
+0x700f           0053c788  -- SET_EBC_CLEAR_ALL_UPDATE ! 
+0x7010           0053c7ac  -- SET_EBC_WAIT_ALL_UPDATE_COMPLETE ! 
+0x7011           0053b154  
+0x7012           0053b1d4  
+0x7013           0053c7ec  capture from epd_buffer! 
+0x7014           0053b260  
+0x7015           0053b2d8  
+0x7016           0053c88c  SET_EBC_CAPTURE_STOP! 
+0x7017           0053b358  
+0x7018           0053b3e4  
+0x7019           0053b464  
+0x701a           0053b584  &x->wait
+0x701b           0053c8d0  SET_EBC_CAPTURE_STOP! 
+0x701c           0053b654  &x->wait
+0x701d           0053b664  &x->wait
+0x701e           0053b6c0  &x->wait
+0x701f           0053b740  &x->wait
+0x7020           0053b7d4  &x->wait
+0x7021           0053b860  &x->wait
+0x7022           0053b8ec  &x->wait
+0x7023           0053b954  
+0x7024           0053b9e4  
+0x7025           0053ba64  
+0x7026           0053bae4  
+0x7027           0053bb64  
+0x7118           0053bbd4  
+0x7119           0053bcc4  
+0x711a           0053bcdc  
+0x711b           0053bd48  
+0x711c           0053bdc8  
+0x711d           0053be44  

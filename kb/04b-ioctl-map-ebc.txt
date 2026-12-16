@@ -1,0 +1,18 @@
+### ebc_ioctl 0x8FFE.. cmds 39 handlers 17
+  0x8ffe           005702a0  GET_EBC_DRIVER_SN! 
+  0x8fff-0x901f    00571f64  ebc_mmap
+  0x9002           0056f524  
+  0x9004           0056fb70  SET_EBC_SEND_UPDATE -- update_marker[%d] flags[0x%x] 
+  0x9005           0056fbf0  SET_EBC_SEND_UPDATE -- update_marker[%d] flags[0x%x] 
+  0x9006           0056fc70  SET_EBC_SEND_UPDATE -- update_marker[%d] flags[0x%x] 
+  0x9007           00570320  SET_EBC_FORCE_WAVEFORM not achieve! 
+  0x9008           0056fcf0  SET_EBC_SEND_UPDATE -- update_marker[%d] flags[0x%x] 
+  0x900a           0056fdc8  
+  0x9019           0056fe48  GET_EBC_DRIVER_SN! 
+  0x901b           0056fe88  GET_EBC_DRIVER_SN! 
+  0x901d           0056ff14  GET_EBC_DRIVER_SN! 
+  0x9020           0056ff98  GET_EBC_DRIVER_SN! 
+  0x9021           00570018  GET_EBC_DRIVER_SN! 
+  0x9022           00570098  GET_EBC_DRIVER_SN! 
+  0x9023           00570118  GET_EBC_DRIVER_SN! 
+  0x9024           00570198  GET_EBC_DRIVER_SN! 

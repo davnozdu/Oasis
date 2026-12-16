@@ -275,9 +275,10 @@ restore)
     : > "$CONF"
     echo "restored firmware defaults (mode 0, turbo 0, gc 20, af 10, anim 50)"
     ;;
+tcon)   shift; sh "$MODDIR/tcon.sh" "$@" ;;
 softreboot) echo "restarting framework..."; setprop ctl.restart zygote ;;
 reload) rmmod onyxepd 2>/dev/null; insmod "$MODDIR/onyx_epd_api.ko" && echo reloaded || echo "reload failed" ;;
 *)
-    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|restore|softreboot|reload}"
+    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|tcon set|apply|off|status|restore|softreboot|reload}"
     ;;
 esac

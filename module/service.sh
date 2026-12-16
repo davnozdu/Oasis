@@ -65,7 +65,8 @@ fi
 [ -f /data/adb/onyxepd.pin ]       && sh "$CTL" pin on 1 && echo "scheme pinned"
 echo 60 > /proc/sys/vm/swappiness 2>/dev/null
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
-[ -f /data/adb/onyxepd.wake ]      && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
+sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
+{ [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
 [ -f /data/adb/onyxepd.boost.on ]  && setsid sh "$MODDIR/boostd.sh" </dev/null >/dev/null 2>&1 & echo "touch boost started"
 [ -f /data/adb/onyxepd.cpud ]      && setsid sh "$MODDIR/cpud.sh" </dev/null >/dev/null 2>&1 & echo "cpu daemon started"
 

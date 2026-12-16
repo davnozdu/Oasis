@@ -1,0 +1,478 @@
+# Символы ядра, относящиеся к дисплею (снято с работающей Palma, kbase=0xffffffaada280000)
+
+Смещение = адрес - kbase. Ядро 4.19.157-perf-g062d828d2705-dirty #74, сборка 2025-02-10;
+образ boot_a идентичен работающему ядру по байтам (проверено чтением через модуль).
+Всего в базе: 426 символов.
+
+Тип: T/t = код, d/b = данные, r = rodata.
+
+## EPD driver core (105)
+
+```
+00535610 T onyx_epdc_get_status
+00535750 T onyx_epdc_set_mode
+00535760 T onyx_epdc_fb_get_temp_index
+005357b0 T onyx_epdc_set_temp
+00536d38 t onyx_epdc_marker_remove
+00536f00 T onyx_epdc_set_pwrdown_delay
+00536f30 T onyx_epdc_get_pwrdown_delay
+00537310 T onyx_epdc_draw_mode0
+00537750 T onyx_epdc_timing_copy
+00537778 T onyx_epdc_wait_for_waveform_load_done
+00537c58 T onyx_epdc_wb_convert
+00537d10 T onyx_epdc_wb_oldpixel_convert
+00539388 t onyx_epdc_clear_all_pending_upd
+005394a8 t onyx_epdc_fb_flush_updates
+00539810 T onyx_epdc_clean_screen
+005398b0 T onyx_epdc_show_last_screen
+00539928 T onyx_epdc_set_blank
+00539968 T onyx_epdc_wait_all_update_compelete
+00539b50 T onyx_epdc_buf_put_queue
+00539d20 T onyx_epdc_scheme_is_handwrite
+00539d48 T onyx_epdc_get_extbuf
+00539d68 T onyx_epdc_fb_set_upd_scheme
+0053a060 T onyx_epdc_extbuf_convert_gray
+0053a220 T onyx_epdc_dispfb_sync_to_extbuf
+0053a320 T onyx_epdc_dispfb_sync_to_otherbuf
+0053a408 T onyx_epdc_dispfb_sync_to_wfdbuf
+0053a508 T onyx_epdc_resize_lut_produce
+0053a900 T onyx_epdc_resize_and_rotation_to_wfdfb
+0053ac58 T onyx_epdc_transform_rotation
+0053e838 t onyx_epdc_fb_wait_update_complete
+0053e9c0 t onyx_epdc_clear_all_upd
+0053eb70 t onyx_epdc_mfd_probe
+0053ebc8 t onyx_epdc_mfd_remove
+0053ec08 t onyx_epdc_fb_probe
+0053ff98 t onyx_epdc_fb_remove
+005400c8 t onyx_epdc_fb_suspend
+00540158 t onyx_epdc_fb_resume
+00540218 t onyx_epdc_parse_dt
+00540628 t onyx_epdc_submit_upd_work_func
+00540640 t onyx_epdc_done_work_func
+00540690 t onyx_epdc_load_waveform_and_init_work_func
+00540870 t onyx_epdc_waveform_buf_release_work_func
+00541198 t onyx_epdc_get_temp_from_pmic
+005418b8 t onyx_epdc_powerup
+00541b38 t onyx_epdc_powerdown
+00541cf8 t onyx_epdc_fb_fw_handler
+005420d0 t onyx_epdc_produce_wf_segment
+00542cc8 t onyx_epdc_update_wb_sg
+00545518 t onyx_epdc_reset
+00545ab0 t onyx_epdc_fb_blank
+0054cac0 T onyx_epdc_mempool_cteate
+0054cbf8 T onyx_epdc_mempool_dump
+0054cc80 T onyx_epdc_mempool_destroy
+0054cd18 T onyx_epdc_mempool_malloc
+0054cdf0 T onyx_epdc_mempool_free
+005543b8 T onyx_epdc_set_timing
+00556cd8 T onyx_epdc_set_screen_info
+00557598 T onyx_epdc_LCDIF_init_test
+00557748 T onyx_epdc_LCDIF_isr_callback
+005578b8 T onyx_epdc_LCDIF_terminate
+005578c0 T onyx_epdc_LCDIF_enable
+00557908 T onyx_epdc_fb_enable
+00557968 T onyx_epdc_LCDIF_init
+00d84680 T onyx_epdc_mdp_buffer_malloc
+00d847c8 T onyx_epdc_mdp_buffer_free
+00d84830 T onyx_epdc_put_image
+00d84a78 T onyx_epdc_pm_event_register_notifier
+00d84a98 T onyx_epdc_pm_event_unregister_notifier
+00d84ab8 T onyx_epdc_pm_event_call_notifier
+00d85158 T onyx_epdc_splash_mem_get_addr
+00d85160 T onyx_epdc_splash_mem_free
+00d85168 T onyx_epdc_dsi_mode_get
+00d85188 T onyx_epdc_put_last_image
+00d85260 T onyx_epdc_ext_buf_sync_with_fb
+0161b278 r onyx_epdc_group
+0412f888 T onyx_epdc_fb_init
+0416dad0 T onyx_epdc_fb_exit
+04487ee0 D onyx_epdc_fb_version
+04487f5c d onyx_epdc_resize_and_rotation_to_wfdfb.rotation_last
+04488090 d onyx_epdc_mfd_driver
+04488188 d onyx_epdc_fb_device
+04488578 d onyx_epdc_fb_driver
+04488658 d onyx_epdc_fb_fix
+04489248 d onyx_epdc_attributes
+045a5e18 d onyx_epdc_pm_notifier_list
+0469cf80 b onyx_epdc_resize_and_rotation_to_wfdfb.pBufResize
+0469cf8c b onyx_epdc_fb_var
+0469d02c b onyx_epdc_fb_probe.__key
+0469d02d b onyx_epdc_fb_probe.__key.205
+0469d02e b onyx_epdc_fb_probe.__key.207
+0469d02f b onyx_epdc_fb_probe.__key.210
+0469d030 b onyx_epdc_fb_probe.__key.212
+0469d031 b onyx_epdc_fb_probe.__key.214
+0469d032 b onyx_epdc_fb_probe.__key.219
+0469d033 b onyx_epdc_fb_probe.__key.225
+0469d034 b onyx_epdc_fb_probe.__key.227
+0469d035 b onyx_epdc_fb_probe.__key.229
+0469d036 b onyx_epdc_fb_probe.__key.231
+0469d037 b onyx_epdc_fb_probe.__key.236
+0469d038 b onyx_epdc_fb_probe.__key.239
+0469d039 b onyx_epdc_fb_probe.__key.241
+0469d03a b onyx_epdc_fb_probe.__key.243
+0469d03b b onyx_epdc_fb_probe.__key.245
+0469d03c b onyx_epdc_fb_probe.__key.247
+0469d0e0 b onyx_epdc_mempool_cteate.__key
+```
+
+## TCON / FPGA (102)
+
+```
+005661f8 T lfe5u_flash_write_vcom
+00566480 t lfe5u_flash_erase_block
+00566908 t lfe5u_flash_write_one_page
+00566de0 T lfe5u_flash_read_vcom
+00566fa0 t lfe5u_read_reg
+00567158 T lfe5u_fs_write_vcom
+00567350 T lfe5u_flash_vcom_sync
+00567450 T lfe5u_get_product_id
+00567470 T lfe5u_wait_resume_late_comelete
+005675d0 T onyx_tcon_sleep_ext
+00567638 t lfe5u_sleep_in
+005677c0 t lfe5u_sleep_out
+005679c8 t lfe5u_write_reg
+00567b60 t lfe5u_probe
+00569ef8 t lfe5u_remove
+00569f38 t lfe5u_shutdown
+00569fd0 t lfe5u_resume_late_work_func
+0056a370 t lfe5u_power_ctrl
+0056a868 t lfe5u_spi_slave_switch
+0056aa48 t lfe5u_flash_detect
+0056abc0 t lfe5u_read_usercode
+0056ace0 t lfe5u_upgrade_firmware_from_builtin
+0056ae70 t lfe5u_config_done_wait
+0056afc0 t lfe5u_load_fw
+0056b0d0 t lfe5u_ddrc_power_ctrl
+0056b1d8 t lfe5u_firmware_cont_builtin
+0056b7a0 t lfe5u_verity_flash_config
+0056b8a0 t lfe5u_flash_erase_cfg
+0056b978 t lfe5u_flash_erase_chip
+0056be58 t lfe5u_verity_cfg
+0056d018 t lfe5u_sleep
+0056d050 t lfe5u_idle
+0056d0c8 t lfe5u_pm_event_notify
+0056d198 t lfe5u_suspend
+0056d240 t lfe5u_resume
+0056d3d0 T lfe5u_ctrl_parse_cmd
+0056d3f0 T lfe5u_ctrl_send_cmd
+0056d4a8 t lfe5u_i2c_write_reg
+0056d5b0 T lfe5u_ctrl_send_cmd_ext
+0056d748 T lfe5u_ctrl_get_vcom
+0056d7f8 T lfe5u_ctrl_set_vcom
+0056d930 T lfe5u_ctrl_set_vcom_workaround
+0056d9f8 T lfe5u_ctrl_wait_panel_power_down
+0056da98 T lfe5u_ctrl_wait_tcon_sleep
+0056db50 T lfe5u_ctrl_clean_screen
+0056dcd0 T lfe5u_ctrl_sync_tcon
+0056ddb0 T lfe5u_ctrl_dump
+0056df08 T lfe5u_ctrl_reg_backup
+0056e010 T lfe5u_ctrl_reg_restore
+0056e128 T onyx_tcon_sync_wb_need
+0056e140 T onyx_tcon_sync_wb_with_fb
+0056e260 T onyx_tcon_resume_sync_fb_flag_get
+0056e270 T onyx_tcon_resume_sync_fb_flag_clean
+0056e280 T onyx_tcon_send_cmd
+0056e758 T onyx_tcon_parse_cmd
+0056e8a8 T onyx_tcon_set_display_mode
+0056ea50 T onyx_tcon_handwrite_buf_malloc
+0056eb48 T onyx_tcon_set_upd_scheme
+0056ec78 T onyx_tcon_set_upd_scheme_ui
+0056ecd0 T onyx_tcon_set_upd_scheme_ext
+0056ed28 T onyx_tcon_set_a2_mode_type
+0056ed90 T onyx_tcon_handwrite_submit
+0056eea8 t onyx_tcon_handwrite_create_cmd_packet
+0056f020 T onyx_tcon_display_extbuf_test
+0056f108 T onyx_tcon_dispfb_sync_to_extbuf
+0056f130 T onyx_tcon_vcom_set
+0056f140 T lfe5u_i2c_driver_init
+0056f178 T lfe5u_i2c_driver_uninit
+0056f198 t lfe5u_i2c_probe
+0056f490 t lfe5u_i2c_remove
+00d85508 T onyx_tcon_cmd_desc_malloc
+00d85580 T onyx_tcon_cmd_desc_free
+00d855e8 T onyx_tcon_cmd_set_pending
+00d85658 T onyx_tcon_sync_wb_for_mem_resume
+00d856a0 T onyx_tcon_save_extbuf_to_disk
+00d856c8 T onyx_tcon_cmd_triger
+00d85838 T onyx_tcon_cmd_queue
+00d85990 T onyx_tcon_update_image
+00d85b90 T onyx_tcon_ext_buf_sync_with_fb
+00d85d00 T onyx_tcon_drm_mode_setplane
+00d85f50 T onyx_tcon_display_extbuf
+00d86280 T onyx_tcon_display_extbuf_for_sync
+00d862d0 T onyx_tcon_sync_submit_work_func
+00d86320 T onyx_tcon_display_extbuf_sync_work_commit
+00d863a0 T onyx_tcon_display_extbuf_backup_from_fb
+00d86498 T onyx_tcon_sleep
+00d864a0 T onyx_tcon_init
+0161b738 r lfe5u_dt_ids
+0161b8c8 r lfe5u_pm_ops
+0161bc30 r lfe5u_i2c_dt_ids
+0161bcf8 r lfe5u_i2c_id
+0412f974 t lfe5u_driver_init
+0416db60 t lfe5u_driver_exit
+0448ab98 d lfe5u_driver
+0448b178 d lfe5u_ops
+0448b210 d lfe5u_i2c_driver
+0469dc98 b lfe5u_probe.__key
+0469dd28 b lfe5u_probe.__key.33
+0469dd39 b lfe5u_i2c_probe.__key
+0469dd3a b lfe5u_i2c_probe.__key.61
+046da180 b onyx_tcon_init.__key
+046da181 b onyx_tcon_init.__key.29
+```
+
+## Waveform (37)
+
+```
+00535840 T onyx_get_waveform_byte_index
+005358f8 T onyx_get_waveform_one_frame_rect
+00535948 T onyx_get_waveform_one_frame_rect_wb8bit
+00545c38 T onyx_get_waveform_one_frame_by_pixel_16bit
+00546010 T onyx_get_waveform_one_frame_by_pixel_16bit_half
+005462b0 T onyx_get_waveform_one_frame_by_pixel_8bit
+00546550 T onyx_get_waveform_one_frame_rect_16bit
+00546998 T onyx_get_waveform_one_frame_rect_16bit_wb8bit
+00546da8 T onyx_get_waveform_one_frame_rect_16bit_half
+00547128 T onyx_get_waveform_one_frame_rect_8bit
+005474c0 T onyx_get_waveform_one_frame_rect_pixel_16bit
+00547b10 T onyx_get_waveform_one_frame_rect_pixel_8bit
+00547ff8 T onyx_get_waveform_one_frame_rect_pixel_posmem_16bit
+00548440 T onyx_get_waveform_one_frame_rect_pixel_posmem_16bit_half
+005487d8 T onyx_get_waveform_one_frame_rect_pixel_posmem_8bit
+00548b68 T onyx_get_waveform_one_frame_rect_pixel_last_posmem_16bit
+00549000 T onyx_get_waveform_one_frame_rect_pixel_last_posmem_16bit_half
+005493c8 T onyx_get_waveform_one_frame_rect_pixel_last_posmem_8bit
+00550768 T onyx_waveform_mode_transform_init
+005507a0 T onyx_waveform_mode_transform
+00551e48 T onyx_waveform_printf
+00552180 T onyx_waveform_decode_frames_pvi
+005523e8 T onyx_waveform_decode_frames_pvi_sum
+005524c0 T onyx_waveform_info_dump
+00552588 T onyx_waveform_parse_pvi
+00552d78 T onyx_waveform_decode_frames_imx
+00552e30 T onyx_waveform_parse_imx
+00553420 T onyx_convert_waveform_data_pvi
+00553528 T onyx_get_waveform_part
+00553580 T onyx_get_waveform_part_all
+00553628 T onyx_get_waveform_allframes_4bit
+00553820 T onyx_get_waveform
+00553b00 T onyx_waveform_mode_customize
+0055cfd8 T onyx_get_waveform_one_frame_segment_16bit
+0055d930 T onyx_get_waveform_one_frame_segment_16bit_half
+0055e068 T onyx_get_waveform_one_frame_segment_8bit
+0055e7e0 T onyx_get_waveform_one_frame_direct
+```
+
+## Dither / AA / gamma (19)
+
+```
+005370f8 T onyx_dithering_processing
+00549860 T onyx_gamma_correction
+005498c0 T onyx_rgb888_to_4bit
+00549958 T onyx_ggg888_to_4bit
+005499c8 T onyx_rgb888_to_yuv
+00549a60 T onyx_rgb888_to_4bit_handwrite
+00549b08 T onyx_rgb888_to_4bit_handwrite_neon
+00549e00 T onyx_rgba_buf_copy_handwrite_neon
+0054a070 T onyx_rgb888_to_4bit_handwrite_gamma
+0054a120 T onyx_rgb565_to_4bit
+0054a488 T onyx_rgb888_to_4bit_handwrite_for_cfa_weifeng
+0054d8d8 T onyx_do_aa_processing_v1
+0054dc78 T onyx_do_aa_processing_v2
+0054e288 T onyx_do_aa_processing_v2_night_mode
+0054e7e0 T onyx_do_aa_processing_v2_day_night_mode
+0054f658 T onyx_do_aa_processing_v3
+00550348 T onyx_do_aa_processing_color
+005541c8 T onyx_rgb888_to_4bit_handwrite_for_cfa
+0469cf58 b onyx_dithering_processing.err_dist
+```
+
+## Ext buffer / handwrite (15)
+
+```
+00539e08 T _onyx_epdc_extbuf_convert_gray
+00539fb8 T _onyx_epdc_extbuf_convert_gray_for_cfa
+0056ceb0 t extbuf_test_store
+009d5ee0 T v4l2_m2m_next_buf
+00d0eec8 T sde_plane_mdp_extbuf_save
+00d0ef10 T sde_plane_mdp_fb_image_backup_to_extbuf
+00d11b88 T sde_plane_has_handwrite_gu
+00d73c50 T dsi_panel_update_handwrite
+00ea34e0 T cam_context_buf_done_from_hw
+0409a0c8 r __ksymtab_v4l2_m2m_next_buf
+040ca8d8 r __kstrtab_v4l2_m2m_next_buf
+0448b0b8 d class_attr_extbuf_test
+04677170 b vprintk_store.textbuf
+0469c898 B handwrite_time
+0469dd38 b sync_fb_flag
+```
+
+## A2 / refresh (62)
+
+```
+005359e0 T epdc_waveform_buf_init
+00535ac0 T epdc_waveform_buf_dequeue
+00535db0 T epdc_waveform_buf_queue
+00535f10 T epdc_waveform_buf_get_no_wait
+00535fa0 T epdc_waveform_buf_get
+005361e0 T epdc_waveform_buf_release
+005362b8 T epdc_waveform_buf_release_and_clean
+00536390 T epdc_waveform_list_get_sum
+00536400 T epdc_lut_list_get_sum
+00536cd8 T epdc_set_lut_free
+00536d08 T epdc_get_all_luts_is_free
+00536de8 t epdc_msg_send
+00537050 T epdc_set_cur_waveform_desc
+00537070 T epdc_release_cur_waveform_desc
+005370d0 T epdc_release_waveform_desc
+00537808 T epdc_set_lut_active
+00537838 T epdc_get_free_lut
+00537870 T epdc_get_all_luts_state
+00537880 T epdc_get_luts_state
+005380f0 T onyx_upd_rect_check
+0053acb0 t epdc_ioctl
+0053e710 t epdc_mmap
+0053e7f0 t epdc_open
+00540920 t onyx_upd_data_last_submit_work
+00540a78 t onyx_a2_last_submit_work_func
+00540ae8 t epdc_refresh_waveform_task
+00540ea0 t epdc_task
+00540eb0 t epdc_msg_task
+00541f58 t epdc_waveform_buf_clean
+00542428 t epdc_task_new
+00542a80 t epdc_send_frames_start
+00545918 t epdc_submit_merge
+00553be8 T onyx_upd_rect_adjust_for_cfa
+00557620 T onyx_refresh_waveform_one_frame
+00d85b08 T onyx_android_refreash_enable
+04487f70 D epdc_fops
+04488170 d epdc_msg_wait_queue
+0469c8b0 B epdc_debug_level
+0469d9f4 b epdc_panel_timing.0
+0469d9f8 b epdc_panel_timing.1
+0469d9fc b epdc_panel_timing.2
+0469da00 b epdc_panel_timing.5
+0469da04 b epdc_panel_timing.6
+0469da08 b epdc_panel_timing.7
+0469da0c b epdc_panel_timing.8
+0469da10 b epdc_panel_timing.10
+0469da14 b epdc_panel_timing.11
+0469da18 b epdc_panel_timing.12
+0469da1c b epdc_panel_timing.13
+0469da20 b epdc_panel_timing.14
+0469da24 b epdc_panel_timing.15
+0469da28 b epdc_panel_timing.16
+0469da2c b epdc_panel_timing.17
+0469da30 b epdc_panel_timing.18
+0469da34 b epdc_panel_timing.19
+0469da38 b epdc_panel_timing.21
+0469da3c b epdc_panel_timing.22
+0469db14 b epdc_open_count
+0469db18 b epdc_release
+046d7a49 b epdc_enable_timing
+046d7abc b epdc_null_frame_fb_id
+046d9e40 b epdc_dsi_mode
+```
+
+## Backlight (16)
+
+```
+00ab0c18 T onyx_set_brightness_percent
+00ab0c50 T onyx_get_brightness_percent
+00c69ea0 T onyx_bl_chip_register
+00c69ef0 t onyx_bl_probe
+00c6a1e0 t onyx_bl_remove
+00c6a228 t onyx_bl_br_update
+00c6a308 t onyx_bl_br_get
+00c6a318 t onyx_bl_ct_update
+00c6a3f8 t onyx_bl_ct_get
+016ba478 r onyx_bl_br_ops
+016ba498 r onyx_bl_ct_ops
+04151dec t onyx_backlight_driver_init
+04170734 t onyx_backlight_driver_exit
+0458e350 d onyx_bl_chips
+0458e360 d onyx_backlight_driver
+0458e440 d onyx_bl_match_table
+```
+
+## MDP/DSI glue (22)
+
+```
+0055fab8 T mdss_mdp_epdc_frame_done
+0055fb58 T mdss_mdp_epdc_thread_wait_exit
+0055fd48 T mdss_mdp_epdc_open
+0055fdd8 T mdss_mdp_epdc_release
+005605b8 T onyx_mdss_mdp_epdc_init
+00560798 t mdss_mdp_epdc_thread
+00560ec0 t mdss_mdp_epdc_ctl_cb
+00cf4800 T sde_encoder_phys_vid_epdc_enable
+00cf4868 T sde_encoder_phys_vid_epdc_disable
+00d06fe8 T get_sde_kms_epdc_plane_id
+00d0fd08 T sde_plane_set_epdc_null_frame_fb_id
+00d5a730 T dsi_display_dev_has_epdc_panel
+00d73d48 T dsi_panel_is_tcon_mode
+0469db80 b onyx_mdss_mdp_epdc_init.__key
+0469db81 b onyx_mdss_mdp_epdc_init.__key.21
+0469db90 b mdss_mdp_epdc_thread.cnt_display_epdc
+0469dc90 b tcon_sleep_time
+046d7ab4 b tcon_cmd
+046da078 b tcon_fb
+046da080 b g_tcon_cmd_engine
+046da158 b tcon_init
+046da15c b tcon_update_cnt
+```
+
+## TCON firmware blobs (48)
+
+```
+016c8930 r _fw_waveform_eink_waveform_wbf_bin
+016ffa2d r _fw_end
+016ffa30 r _fw_mxo_mxo1300_nvcm_81_ied_bin
+01709319 r _fw_end
+01709320 r _fw_mxo_mxo4300_nvcm_81_ied_bin
+017227f1 r _fw_end
+01722800 r _fw_mxo_mxo4300_nvcm_82_ied_bin
+0173bcd2 r _fw_end
+0173bce0 r _fw_lfe5u_lfe5u85f_tcon_fw_91_bin_bin
+01a3bcf0 r _fw_end
+01a3bcf0 r _fw_lfe5u_lfe5u85f_tcon_fw_92_bin_bin
+01d3bd00 r _fw_end
+01d3bd00 r _fw_lfe5u_lfe5u85f_tcon_fw_94_bin_bin
+0203bd10 r _fw_end
+0203bd10 r _fw_lfcpnx_lfcpnx100_tcon_fw_91_bin_bin
+0233bd20 r _fw_end
+0233bd20 r _fw_lfcpnx_lfcpnx100_tcon_fw_92_bin_bin
+0263bd30 r _fw_end
+0263bd30 r _fw_lfcpnx_lfcpnx100_tcon_fw_94_bin_bin
+0293bd40 r _fw_end
+0293bd40 r _fw_lfcpnx_lfcpnx100_tcon_fw_97_bin_bin
+02c3bd50 r _fw_end
+02c3bd50 r _fw_lfcpnx_lfcpnx100_tcon_fw_98_bin_bin
+02f3bd60 r _fw_end
+02f3bd60 r _fw_lfcpnx_lfcpnx100_tcon_fw_99_bin_bin
+0323bd70 r _fw_end
+0323bd70 r _fw_lfcpnx_lfcpnx100_tcon_fw_9c_bin_bin
+0353bd80 r _fw_end
+0353bd80 r _fw_lfcpnx_lfcpnx100_tcon_fw_9b_bin_bin
+0383bd90 r _fw_end
+0383bd90 r _fw_lfcpnx_lfcpnx100_tcon_fw_9d_bin_bin
+03b3bda0 r _fw_end
+03fe0e68 r _fw_waveform_eink_waveform_wbf_name
+03fe0e88 r _fw_mxo_mxo1300_nvcm_81_ied_name
+03fe0ea0 r _fw_mxo_mxo4300_nvcm_81_ied_name
+03fe0eb8 r _fw_mxo_mxo4300_nvcm_82_ied_name
+03fe0ed0 r _fw_lfe5u_lfe5u85f_tcon_fw_91_bin_name
+03fe0ef0 r _fw_lfe5u_lfe5u85f_tcon_fw_92_bin_name
+03fe0f10 r _fw_lfe5u_lfe5u85f_tcon_fw_94_bin_name
+03fe0f30 r _fw_lfcpnx_lfcpnx100_tcon_fw_91_bin_name
+03fe0f50 r _fw_lfcpnx_lfcpnx100_tcon_fw_92_bin_name
+03fe0f70 r _fw_lfcpnx_lfcpnx100_tcon_fw_94_bin_name
+03fe0f90 r _fw_lfcpnx_lfcpnx100_tcon_fw_97_bin_name
+03fe0fb0 r _fw_lfcpnx_lfcpnx100_tcon_fw_98_bin_name
+03fe0fd0 r _fw_lfcpnx_lfcpnx100_tcon_fw_99_bin_name
+03fe0ff0 r _fw_lfcpnx_lfcpnx100_tcon_fw_9c_bin_name
+03fe1010 r _fw_lfcpnx_lfcpnx100_tcon_fw_9b_bin_name
+03fe1030 r _fw_lfcpnx_lfcpnx100_tcon_fw_9d_bin_name
+```
