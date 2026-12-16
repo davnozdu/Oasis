@@ -73,6 +73,35 @@ time_warm() {
     else echo 0; fi
 }
 
+# camera sample -> warmth delta: amber light (2700 K) +5 .. blue/cool light (8000 K+) -5
+# (the frontlight only has a warm<->cool axis: it follows the room along that axis)
+cam_delta() {
+    [ "$CAMK" -gt 0 ] || { echo 0; return; }
+    d=$(( (4200 - CAMK) / 300 ))
+    [ "$d" -gt 6 ] && d=6
+    [ "$d" -lt -5 ] && d=-5
+    echo "$d"
+}
+
+cam_poll() {
+    [ -f "$CAMF" ] || { CAMK=0; rm -f "$CCTF"; return; }
+    now=$(date +%s)
+    age=$((now - CAMLAST))
+    need=0
+    [ "$age" -ge "$CAMINT" ] && need=1
+    # light level jumped (lamp on/off, moved to another room): look again, at most every 20 s
+    if [ "$need" = 0 ] && [ "$age" -ge 20 ] && [ "$CAMLUX" -ge 0 ]; then
+        [ "${M:-0}" -gt $((CAMLUX * 2 + 10)) ] && need=1
+        [ $(( ${M:-0} * 2 + 10 )) -lt "$CAMLUX" ] && need=1
+    fi
+    [ "$need" = 1 ] || return
+    CAMLAST=$now; CAMLUX=${M:-0}
+    r=$("$MODDIR/camcct.sh" 2>/dev/null) && {
+        CAMK=${r%% *}; CAMT=$now; echo "$CAMK" > "$CCTF" 2>/dev/null; return; }
+    # unusable frame (covered/dark/busy): keep the last value for 20 min, then forget it
+    if [ $((now - CAMT)) -gt 1200 ]; then CAMK=0; rm -f "$CCTF"; fi
+}
+
 # move $1 toward $2 by at most $3
 approach() {
     d=$(( $2 - $1 ))
@@ -86,14 +115,27 @@ S1=0; S2=0; S3=0; S4=0; S5=0
 PEND=""; PENDN=0; ZN=0
 BIASF=/data/adb/onyxepd.ctbias
 MIXF=/data/adb/onyxepd.ctmix
+CAMF=/data/adb/onyxepd.camlight   # flag: take room colour from the rear camera
+CCTF=/data/adb/onyxepd.cct        # last room colour temperature (K), for the web UI
+CAMINT=300                        # seconds between camera samples
+CAMK=0; CAMT=0; CAMLAST=0; CAMLUX=-1
+WAKE=1; FAST=0
+MODDIR=${0%/*}
 
 while [ -f "$FLAG" ]; do
     if screen_is_off; then
-        sleep 5; continue
+        WAKE=1; sleep 2; continue
     fi
     L=$(lux_now); L=${L%%.*}
     case "$L" in ''|*[!0-9]*) L=0 ;; esac
-    S5=$S4; S4=$S3; S3=$S2; S2=$S1; S1=$L
+    if [ "$WAKE" = 1 ]; then
+        # just woke up / first run: seed the history so the first decision is
+        # immediate, and let the next few ticks jump instead of glide
+        S1=$L; S2=$L; S3=$L; S4=$L; S5=$L
+        PEND=""; PENDN=0; ZN=3; IDLE=0; CAMLAST=0; FAST=3
+    else
+        S5=$S4; S4=$S3; S3=$S2; S2=$S1; S1=$L
+    fi
     M=$(median5 "$S1" "$S2" "$S3" "$S4" "$S5")
     echo "$M" > "$LUXF" 2>/dev/null
     if [ "${M:-0}" -eq 0 ]; then ZN=$((ZN + 1)); else ZN=0; fi
@@ -102,6 +144,8 @@ while [ -f "$FLAG" ]; do
         nb=$1; nc=$2
         # time-of-day warmth only matters when the light is actually on
         [ "$nb" -gt 0 ] && nc=$((nc + $(time_warm)))
+        [ "$WAKE" = 1 ] || cam_poll        # on wake: apply the lux decision first, camera next tick
+        [ "$nb" -gt 0 ] && nc=$((nc + $(cam_delta)))
         bias=$(cat "$BIASF" 2>/dev/null)
         case "$bias" in ''|*[!0-9-]*) bias=0 ;; esac
         nc=$((nc + bias))
@@ -111,16 +155,21 @@ while [ -f "$FLAG" ]; do
         cb=$(cat "$BR" 2>/dev/null); cc=$(cat "$CT" 2>/dev/null)
         case "$cb" in ''|*[!0-9]*) cb=$nb ;; esac
         case "$cc" in ''|*[!0-9]*) cc=$nc ;; esac
+        [ "$WAKE" = 1 ] && PENDN=2
         if [ "$PENDN" -ge 2 ]; then
-            # glide: max 2 brightness / 1 warmth step per tick, no sudden jumps
-            ab=$(approach "$cb" "$nb" 2)
-            ac=$(approach "$cc" "$nc" 1)
+            # glide: max 2 brightness / 1 warmth step per tick (full jump right after wake)
+            sb=2; sc=1
+            if [ "$FAST" -gt 0 ]; then sb=28; sc=24; FAST=$((FAST - 1)); fi
+            ab=$(approach "$cb" "$nb" "$sb")
+            ac=$(approach "$cc" "$nc" "$sc")
             [ "$ab" != "$cb" ] && echo "$ab" > "$BR" 2>/dev/null
             [ -f "$MIXF" ] && [ "$ac" != "$cc" ] && echo "$ac" > "$CT" 2>/dev/null
             if [ "$ab" = "$nb" ] && { [ ! -f "$MIXF" ] || [ "$ac" = "$nc" ]; }; then
                 IDLE=$((IDLE + 1)); else IDLE=0; fi
         fi
     fi
+    if [ "$WAKE" = 1 ]; then WAKE=0; sleep 1; continue; fi
+    if [ "$FAST" -gt 0 ]; then sleep 2; continue; fi
     if [ "$IDLE" -ge 5 ]; then sleep $((INTERVAL * 3)); else sleep "$INTERVAL"; fi
 done
 

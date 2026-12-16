@@ -186,6 +186,12 @@ light)
         off|0) rm -f /data/adb/onyxepd.ctmix; echo "warm mix: off" ;;
         *) echo "usage: ctl.sh light mix on|off"; exit 1 ;;
         esac ;;
+    cam)
+        case "$3" in
+        on|1)  date +%s > /data/adb/onyxepd.camlight; echo "camera colour: on" ;;
+        off|0) rm -f /data/adb/onyxepd.camlight /data/adb/onyxepd.cct; echo "camera colour: off" ;;
+        *) echo "usage: ctl.sh light cam on|off"; exit 1 ;;
+        esac ;;
     bias)
         v=${3:-0}
         case "$v" in ''|*[!0-9-]*) v=0 ;; esac
@@ -199,7 +205,7 @@ light)
         echo "br=$(cat /sys/class/backlight/onyx_bl_br/brightness) ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness)" ;;
     status|"")
         echo "autolight=$([ -f /data/adb/onyxepd.autolight ] && echo on || echo off) br=$(cat /sys/class/backlight/onyx_bl_br/brightness) ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness) bias=$(cat /data/adb/onyxepd.ctbias 2>/dev/null || echo 0) mix=$([ -f /data/adb/onyxepd.ctmix ] && echo on || echo off)" ;;
-    *) echo "usage: ctl.sh light auto on|off | light set <br> <ct> | light bias <-12..12> | light status" ;;
+    *) echo "usage: ctl.sh light auto on|off | light cam on|off | light set <br> <ct> | light bias <-12..12> | light status" ;;
     esac
     ;;
 cpu)

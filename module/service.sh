@@ -44,7 +44,10 @@ if [ -s "$CONF" ]; then
 
         while read -r kind key val; do
             case "$kind" in
-            oec) sh "$CTL" set "$key" "$val" ;;
+            oec) case "$key" in
+                 gcscroll) sh "$CTL" gcscroll "$val" ;;
+                 *) sh "$CTL" set "$key" "$val" ;;
+                 esac ;;
             ebc) [ "$key" = "a2_mode_type" ] && sh "$CTL" a2type "$val" ;;
             wf)  echo "wf override not applied automatically (unsafe)" ;;
             esac
