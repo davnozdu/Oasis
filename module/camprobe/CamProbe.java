@@ -31,8 +31,12 @@ public class CamProbe {
     static volatile int frames, settled;
     static final CountDownLatch done = new CountDownLatch(1);
     static volatile String error;
+    static boolean raw;          // "raw": AWB off, unity gains/identity CCM -> plain sensor-ish colour
+    static int aeComp;           // exposure compensation steps (negative = darker, keeps colours unclipped)
 
     public static void main(String[] args) throws Exception {
+        raw = args.length > 0 && args[0].equals("raw");
+        if (args.length > 1) aeComp = Integer.parseInt(args[1]);
         long t0 = System.nanoTime();
         try {
             Looper.prepareMainLooper();
@@ -83,7 +87,16 @@ public class CamProbe {
                                 b.addTarget(sf);
                                 b.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO);
                                 b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
-                                b.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO);
+                                b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, aeComp);
+                                if (raw) {
+                                    b.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_OFF);
+                                    b.set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX);
+                                    b.set(CaptureRequest.COLOR_CORRECTION_GAINS, new android.hardware.camera2.params.RggbChannelVector(1f, 1f, 1f, 1f));
+                                    b.set(CaptureRequest.COLOR_CORRECTION_TRANSFORM, new android.hardware.camera2.params.ColorSpaceTransform(
+                                        new int[] {1,1,0,1,0,1, 0,1,1,1,0,1, 0,1,0,1,1,1}));
+                                } else {
+                                    b.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO);
+                                }
                                 b.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
                                 s.setRepeatingRequest(b.build(), new CameraCaptureSession.CaptureCallback() {
                                     @Override public void onCaptureCompleted(CameraCaptureSession ss, CaptureRequest rq, TotalCaptureResult res) {
@@ -93,7 +106,7 @@ public class CamProbe {
                                         Integer awb = res.get(CaptureResult.CONTROL_AWB_STATE);
                                         boolean ok = ae != null && awb != null
                                             && (ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED)
-                                            && (awb == CaptureResult.CONTROL_AWB_STATE_CONVERGED || awb == CaptureResult.CONTROL_AWB_STATE_LOCKED);
+                                            && (raw || awb == CaptureResult.CONTROL_AWB_STATE_CONVERGED || awb == CaptureResult.CONTROL_AWB_STATE_LOCKED);
                                         settled = ok ? settled + 1 : 0;
                                         if (settled >= 3 || frames >= MAX_FRAMES) done.countDown();
                                     }
@@ -138,7 +151,7 @@ public class CamProbe {
 
     static String json(long ms) {
         StringBuilder sb = new StringBuilder("{");
-        sb.append("\"ms\":").append(ms).append(",\"frames\":").append(frames).append(",\"settled\":").append(settled);
+        sb.append("\"raw\":").append(raw ? 1 : 0).append(",\"ms\":").append(ms).append(",\"frames\":").append(frames).append(",\"settled\":").append(settled);
         CaptureResult r = lastResult;
         if (r != null) {
             Long exp = r.get(CaptureResult.SENSOR_EXPOSURE_TIME);
