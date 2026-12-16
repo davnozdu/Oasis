@@ -201,6 +201,15 @@ restore)
     rm -f "$PINFLAG" /data/adb/onyxepd.a2
     status_json
     ;;
+btcodecs)
+    c=$(getv codec); v=$(getv val)
+    case "$c" in aac|ldac|aptx|aptxhd|aptxtws|aptxadaptive)
+        case "$v" in on|off) sh /data/adb/modules/onyxepd/btcodec.sh set "$c" "$v" </dev/null >/dev/null 2>&1 ;; esac ;;
+    esac
+    printf '{"codecs":{'; sep=""
+    sh /data/adb/modules/onyxepd/btcodec.sh list </dev/null 2>/dev/null | while read -r n st; do printf '%s"%s":%s' "$sep" "$n" "$([ "$st" = on ] && echo 1 || echo 0)"; sep=","; done
+    printf '}}\n'
+    ;;
 softreboot)
     echo '{"ok":1}'
     ( sleep 1; setprop ctl.restart zygote ) &

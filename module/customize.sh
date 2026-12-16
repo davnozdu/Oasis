@@ -24,7 +24,7 @@ set_perm "$MODPATH/webroot/cgi-bin/api" 0 0 0755
 # after the expected bytes are verified; on any other firmware the patch is skipped and the module still installs.
 . "$MODPATH/btpatch.sh"
 mkdir -p "$MODPATH/system/lib64" "$MODPATH/system/system_ext/lib64"
-if [ -f /system/lib64/libbluetooth_qti_jni.so ] && bt_build_jni /system/lib64/libbluetooth_qti_jni.so "$MODPATH/system/lib64/libbluetooth_qti_jni.so"; then
+if [ -f /system/lib64/libbluetooth_qti_jni.so ] && bt_build_jni /system/lib64/libbluetooth_qti_jni.so "$MODPATH/system/lib64/libbluetooth_qti_jni.so" "$(sed -n 's/^off=//p' /data/adb/onyxepd.bt 2>/dev/null | tail -1)"; then
   set_perm "$MODPATH/system/lib64/libbluetooth_qti_jni.so" 0 0 0644 u:object_r:system_lib_file:s0
   ui_print "- Bluetooth: AAC is the default codec (runs on the DSP), SBC has the lowest priority"
   if [ -f /system_ext/lib64/libbluetooth_qti.so ] && bt_build_lbs /system_ext/lib64/libbluetooth_qti.so "$MODPATH/system/system_ext/lib64/libbluetooth_qti.so"; then
