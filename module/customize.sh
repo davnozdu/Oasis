@@ -19,15 +19,21 @@ for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud
 done
 set_perm "$MODPATH/webroot/cgi-bin/api" 0 0 0755
 
-# Bluetooth audio: AAC on the DSP (hardware) as the default codec. The stock QTI stack ranks SBC above everything (priority 7001),
-# so SBC always won. We patch the user's OWN libbluetooth_qti_jni.so (nothing proprietary is shipped) and only after
-# the expected bytes are verified; on any other firmware the patch is skipped and the module still installs.
+# Bluetooth audio: AAC / LDAC. The stock QTI stack ranks SBC above everything (priority 7001), hides LDAC from the Java layer
+# and cannot map vendor codecs to an index. We patch the user's OWN libraries (nothing proprietary is shipped), and only
+# after the expected bytes are verified; on any other firmware the patch is skipped and the module still installs.
 . "$MODPATH/btpatch.sh"
-BTSRC=/system/lib64/libbluetooth_qti_jni.so
-mkdir -p "$MODPATH/system/lib64"
-if [ -f "$BTSRC" ] && bt_build_jni "$BTSRC" "$MODPATH/system/lib64/libbluetooth_qti_jni.so"; then
+mkdir -p "$MODPATH/system/lib64" "$MODPATH/system/system_ext/lib64"
+if [ -f /system/lib64/libbluetooth_qti_jni.so ] && bt_build_jni /system/lib64/libbluetooth_qti_jni.so "$MODPATH/system/lib64/libbluetooth_qti_jni.so"; then
   set_perm "$MODPATH/system/lib64/libbluetooth_qti_jni.so" 0 0 0644 u:object_r:system_lib_file:s0
-  ui_print "- Bluetooth: AAC is now the default codec (runs on the DSP)"
+  ui_print "- Bluetooth: AAC is the default codec (runs on the DSP), SBC has the lowest priority"
+  if [ -f /system_ext/lib64/libbluetooth_qti.so ] && bt_build_lbs /system_ext/lib64/libbluetooth_qti.so "$MODPATH/system/system_ext/lib64/libbluetooth_qti.so"; then
+    set_perm "$MODPATH/system/system_ext/lib64/libbluetooth_qti.so" 0 0 0644 u:object_r:system_lib_file:s0
+    ui_print "- Bluetooth: LDAC can be negotiated (software encoder)"
+  else
+    rm -rf "$MODPATH/system/system_ext"
+    ui_print "  LDAC patch skipped (different firmware)"
+  fi
 else
   rm -rf "$MODPATH/system"
   ui_print "  Bluetooth codec patch skipped (different firmware); everything else is installed"
