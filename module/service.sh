@@ -72,6 +72,16 @@ for q in /sys/block/sd[a-f]/queue; do
 done
 for q in /sys/block/dm-*/queue; do echo 512 > "$q/read_ahead_kb" 2>/dev/null; done
 echo "storage tuning applied"
+
+# vendor init.target.rc writes sched_boost=1 at boot and never clears it: big cores then idle at max freq.
+echo 0 > /proc/sys/kernel/sched_boost 2>/dev/null && echo "sched_boost cleared"
+
+# no modem/SIM hardware on this board: telephony helper daemons only waste RAM. NOT touched: cnss-daemon, dpmd (Wi-Fi)
+for svc in vendor.ims_rtp_daemon vendor.imsqmidaemon vendor.imsrcsservice vendor.imsdatadaemon \
+           vendor.ipacm vendor.ipacm-diag vendor.port-bridge; do
+    stop "$svc" 2>/dev/null
+done
+echo "telephony helper daemons stopped"
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
 { [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"

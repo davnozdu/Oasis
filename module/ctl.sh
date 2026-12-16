@@ -300,9 +300,16 @@ smart)
         grep -q "^profile $3 " "$SC" || { echo "no such group: $3"; exit 1; }
         grep -v "^app $4 " "$SC" > "$SC.tmp"; echo "app $4 $3 $5" >> "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "app $4 -> $3" ;;
     del)   grep -v "^app $3 " "$SC" > "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "removed $3" ;;
-    prof)  # smart prof <group> <turbo> <gc>
-        is_uint "$4" && is_uint "$5" || { echo "usage: ctl.sh smart prof <group> <turbo 0-6> <gc>"; exit 1; }
-        grep -v "^profile $3 " "$SC" > "$SC.tmp"; echo "profile $3 $4 $5" >> "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "profile $3 = turbo $4 gc $5" ;;
+    prof)  # smart prof <group> <turbo> <gc> [scroll_turbo|-] [contrast]
+        is_uint "$4" && is_uint "$5" || { echo "usage: ctl.sh smart prof <group> <turbo 0-6> <gc> [scroll_turbo|-] [contrast]"; exit 1; }
+        awk -v g="$3" -v l="profile $3 $4 $5 ${6:--} ${7:-30}" '$1=="profile" && $2==g {print l; next} {print}' "$SC" > "$SC.tmp" && mv "$SC.tmp" "$SC"
+        echo "profile $3 = turbo $4 gc $5 scroll ${6:--} contrast ${7:-30}" ;;
+    param) # smart param <scroll_lines|keys> <value>
+        case "$3:$4" in
+        scroll_lines:[0-9]*|keys:all|keys:paging) ;;
+        *) echo "usage: ctl.sh smart param scroll_lines <n> | keys all|paging"; exit 1 ;;
+        esac
+        grep -v "^param $3 " "$SC" > "$SC.tmp"; echo "param $3 $4" >> "$SC.tmp"; mv "$SC.tmp" "$SC"; echo "param $3 = $4" ;;
     hold)  # smart hold <group>: force a group while the current app stays in front
         pk=$(dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | sed 's/.* u0 \([^/ ]*\).*/\1/')
         echo "$3 $pk" > /data/adb/onyxepd.smart.hold; echo "hold $3 for $pk"; sh "$MODDIR/smartd.sh" once ;;

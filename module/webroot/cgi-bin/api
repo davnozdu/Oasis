@@ -75,6 +75,18 @@ status_json() {
         "$br" "$ct" "$al" "${lx:-?}" "$bias" "$mix" "$cam" "$cct" "$hold" "$held"
 }
 
+SC=/data/adb/onyxepd.smart
+smart_json() {
+    on=0; [ -f /data/adb/onyxepd.smart.on ] && on=1
+    sl=$(awk '$1=="param" && $2=="scroll_lines" {print $3}' "$SC" 2>/dev/null | head -1)
+    keys=$(awk '$1=="param" && $2=="keys" {print $3}' "$SC" 2>/dev/null | head -1)
+    case "$sl" in ''|*[!0-9]*) sl=60 ;; esac
+    case "$keys" in all|paging) ;; *) keys=all ;; esac
+    grp=$(awk '$1=="profile" { s=$5; if (s=="" || s=="-") s=-1; c=$6; if (c=="") c=30;
+                 printf "%s{\"n\":\"%s\",\"t\":%d,\"g\":%d,\"s\":%d,\"c\":%d}", sep, $2, $3, $4, s, c; sep="," }' "$SC" 2>/dev/null)
+    printf '{"smart":%s,"scroll_lines":%s,"keys":"%s","groups":[%s]}\n' "$on" "$sl" "$keys" "$grp"
+}
+
 case "$act" in
 status)
     status_json
@@ -98,6 +110,28 @@ set)
         ;;
     esac
     status_json
+    ;;
+smart)
+    smart_json
+    ;;
+smartonoff)
+    v=$(getv val)
+    if [ "$v" = "1" ]; then sh "$CTL" smart on </dev/null >/dev/null 2>&1; else sh "$CTL" smart off </dev/null >/dev/null 2>&1; fi
+    smart_json
+    ;;
+smartprof)
+    n=$(getv group); t=$(getv turbo); g=$(getv gc); sc=$(getv scroll); c=$(getv contrast)
+    case "$n" in ''|*[!a-z]*) n="" ;; esac
+    if [ -n "$n" ] && grep -q "^profile $n " "$SC" 2>/dev/null && is_uint "$t" && is_uint "$g" && is_uint "$c"; then
+        if is_uint "$sc"; then :; else sc="-"; fi
+        sh "$CTL" smart prof "$n" "$t" "$g" "$sc" "$c" >/dev/null 2>&1
+    fi
+    smart_json
+    ;;
+smartparam)
+    k=$(getv key); v=$(getv val)
+    case "$k" in scroll_lines|keys) sh "$CTL" smart param "$k" "$v" >/dev/null 2>&1 ;; esac
+    smart_json
     ;;
 pin)
     v=$(getv val)

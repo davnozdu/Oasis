@@ -1,55 +1,73 @@
 #!/system/bin/sh
-# smartd.sh — smart refresh profile by app group (reader / news / social / video), no polling.
+# smartd.sh — adaptive refresh profile: per app group, and fast while swiping, quality while reading.
 #
-# Sleeps in a blocking getevent (touchscreen + keys; zero CPU idle / screen off). On input, at most once per 3 s
-# (plus one re-check after 4 s) it asks which app is on screen and whether audio is playing, then applies the
-# group's turbo + gcInterval through the OEC service. The config is re-read every time: edits apply live.
-# Never writes /data except the log line on a change.
+# * No polling: sleeps in a blocking getevent (touchscreen + keys). Zero CPU idle / screen off.
+# * App group: on input, at most once per 3 s (+ a re-check after 4 s) it asks which app is in front and whether
+#   audio is playing, then sets A2 frame count (turbo) and gcInterval through the OEC service.
+# * Swipe detection: a flood of touch lines (>= scroll_lines within one second) switches to the group's fast
+#   "scroll" turbo at once; when touches stop for ~1.5 s the group's quality profile returns.
+# Config /data/adb/onyxepd.smart is re-read on every decision, so edits apply live. Nothing is written to /data
+# except the log line on a change.
 #
-# usage: smartd.sh        daemon (started by ctl.sh smart on)
-#        smartd.sh once   evaluate once, print the decision, exit
+#   param keys all|paging   (all: volume keys page in every app [firmware setting]; paging: only apps marked "paging")
+#   profile <group> <turbo> <gc> [scroll_turbo|-] [contrast, default 30]    app <package> <group> [video] [paging]    param scroll_lines <n>
+# usage: smartd.sh | smartd.sh once
 MODDIR=${0%/*}
 FLAG=/data/adb/onyxepd.smart.on
 CONF=/data/adb/onyxepd.smart
 HOLD=/data/adb/onyxepd.smart.hold
 PIDF=/data/adb/onyxepd.smart.pid
 LOG=/data/adb/onyxepd.log
+STATE=/dev/.onyxepd.smart.cur
+GROUPF=/dev/.onyxepd.smart.group
+SCROLLF=/dev/.onyxepd.smart.scroll
+MARK=/dev/.onyxepd.smart.mark
+REF=/dev/.onyxepd.smart.ref
+PAGEF=/dev/.onyxepd.smart.paging
 
-# config lines:  profile <name> <turbo> <gc>      app <package> <group> [video]
 default_conf() {
 cat <<'EOT'
-profile reader 1 30
-profile news 3 60
-profile social 4 120
-profile video 6 999
-profile default 3 120
-app com.flyersoft.moonreaderp reader
+profile reader 1 30 4
+profile news 3 60 5
+profile social 4 120 6
+profile video 6 999 - 10
+profile default 3 120 5
+app com.flyersoft.moonreaderp reader paging
 app org.telegram.messenger social video
+param scroll_lines 60
+param keys all
 EOT
 }
 [ -s "$CONF" ] || default_conf > "$CONF"
 
-CUR=""
-apply_profile() {  # name why
-    while read -r kind n t g _; do
-        [ "$kind" = profile ] && [ "$n" = "$1" ] && break
-        t=""
+apply_profile() {  # group why [scroll]
+    t=""; g=""; s=""; c=""
+    while read -r kind n tt gg ss cc _; do
+        [ "$kind" = profile ] && [ "$n" = "$1" ] && { t=$tt; g=$gg; s=$ss; c=$cc; break; }
     done < "$CONF"
-    [ -n "$t" ] || { t=3; g=120; }
-    [ "$CUR" = "$t/$g" ] && return
+    [ -n "$t" ] || { t=3; g=120; s=""; }
+    [ "$s" = "-" ] && s=""
+    [ -n "$c" ] || c=30
+    mode=quality
+    [ "$3" = scroll ] && [ -n "$s" ] && { t=$s; mode=scroll; }
+    cur=""; [ -r "$STATE" ] && read -r cur < "$STATE"
+    [ "$cur" = "$t/$g/$c" ] && return
     service call oec_service 42 i32 "$t" i32 1 >/dev/null 2>&1
     service call oec_service 46 i32 "$g" i32 1 >/dev/null 2>&1
-    CUR="$t/$g"
-    echo "$(date '+%F %T') smart: $1 turbo=$t gc=$g ($2)" >> "$LOG"
-    [ "$ONCE" = 1 ] && echo "decision: $1 turbo=$t gc=$g ($2)"
+    service call oec_service 31 i32 "$c" i32 1 >/dev/null 2>&1
+    echo "$t/$g/$c" > "$STATE"
+    echo "$(date '+%F %T') smart: $1 $mode turbo=$t gc=$g contrast=$c ($2)" >> "$LOG"
+    [ "$ONCE" = 1 ] && echo "decision: $1 $mode turbo=$t gc=$g contrast=$c ($2)"
 }
 
 evaluate() {
     pkg=$(dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity | sed 's/.* u0 \([^/ ]*\).*/\1/')
-    group=default; vid=""
-    while read -r kind a b c; do
-        [ "$kind" = app ] && [ "$a" = "$pkg" ] && { group=$b; vid=$c; break; }
+    group=default; vid=""; fl=""
+    while read -r kind a b c d; do
+        [ "$kind" = app ] && [ "$a" = "$pkg" ] && { group=$b; fl="$c $d"; break; }
     done < "$CONF"
+    case " $fl " in *" video "*) vid=video ;; esac
+    case " $fl " in *" paging "*) : > "$PAGEF" ;; *) rm -f "$PAGEF" ;; esac
     why="$pkg"
     if [ -f "$HOLD" ]; then
         read -r hg hp < "$HOLD"
@@ -60,7 +78,26 @@ evaluate() {
         n=$(dumpsys audio 2>/dev/null | grep -c 'state:started')
         [ "$n" -gt 0 ] && { group=video; why="$pkg, audio playing"; }
     fi
-    apply_profile "$group" "$why"
+    echo "$group $why" > "$GROUPF"
+    if [ -f "$SCROLLF" ]; then apply_profile "$group" "$why" scroll; else apply_profile "$group" "$why"; fi
+}
+
+start_scroll() {
+    : > "$SCROLLF"; : > "$MARK"
+    read -r g w < "$GROUPF" 2>/dev/null
+    apply_profile "${g:-default}" "$w" scroll
+    (   while :; do
+            : > "$REF"; sleep 1.5
+            [ "$MARK" -nt "$REF" ] || break
+        done
+        restore_quality ) &
+}
+
+restore_quality() {
+    rm -f "$SCROLLF"
+    g=default; w=""
+    [ -r "$GROUPF" ] && read -r g w < "$GROUPF"
+    apply_profile "$g" "$w"
 }
 
 if [ "$1" = once ]; then ONCE=1; evaluate; exit 0; fi
@@ -72,16 +109,36 @@ if [ -f "$PIDF" ]; then
     fi
 fi
 echo $$ > "$PIDF"
-cleanup() { [ "$(cat "$PIDF" 2>/dev/null)" = "$$" ] && rm -f "$PIDF"; }
+cleanup() { [ "$(cat "$PIDF" 2>/dev/null)" = "$$" ] && rm -f "$PIDF"; rm -f "$SCROLLF" "$PAGEF"; }
 trap 'cleanup; exit 0' TERM INT
 
-NEXT=0
+THR=60; KEYS=all
+while read -r kind a b _; do
+    [ "$kind" = param ] && { [ "$a" = scroll_lines ] && THR=$b; [ "$a" = keys ] && KEYS=$b; }
+done < "$CONF"
+rm -f "$SCROLLF" "$STATE"
+evaluate
+
+NEXT=0; CNT=0; LASTS=$SECONDS; KC=0; KS=0
 getevent -q 2>/dev/null | while [ -f "$FLAG" ]; do
     read -r _line || break
-    if [ "$SECONDS" -ge "$NEXT" ]; then
+    if [ -f "$SCROLLF" ]; then : > "$MARK"; continue; fi
+    case "$_line" in
+    *"0001 0073 00000001"|*"0001 0072 00000001")      # volume key pressed: paging only in apps marked "paging"
+        if [ "$KEYS" = all ] || [ -f "$PAGEF" ]; then
+            [ $((SECONDS - KS)) -ge 2 ] && { KC=0; KS=$SECONDS; }
+            KC=$((KC + 1))
+            [ "$KC" -ge 3 ] && { start_scroll; KC=0; continue; }
+        fi ;;
+    esac
+    [ "$SECONDS" != "$LASTS" ] && { CNT=0; LASTS=$SECONDS; }
+    CNT=$((CNT + 1))
+    if [ "$CNT" -ge "$THR" ]; then
+        start_scroll; CNT=0
+    elif [ "$SECONDS" -ge "$NEXT" ]; then
         NEXT=$((SECONDS + 3))
         evaluate
-        ( sleep 4; [ -f "$FLAG" ] && evaluate ) &
+        ( sleep 4; [ -f "$FLAG" ] && [ ! -f "$SCROLLF" ] && evaluate ) &
     fi
 done
 

@@ -106,6 +106,16 @@
 </div>
 
 <div class="card">
+  <h2>Умный режим</h2>
+  <div class="row"><button id="smartonoff">Умный режим</button></div>
+  <div class="hint">Профиль выбирается по приложению: «качество» при чтении, «скролл» при быстром листании. Контраст 30 — обычный, меньше — светлее картинка.</div>
+  <div id="smartgroups"></div>
+  <div class="field"><span>Порог быстрого скролла (касаний/с)</span><span class="val" id="slv">–</span></div>
+  <div class="slider"><button class="step" id="slminus">−</button><button class="step" id="slplus">+</button></div>
+  <div class="row" style="margin-top:10px"><button id="keysbtn">Кнопки громкости листают везде</button></div>
+</div>
+
+<div class="card">
   <h2>Процессор</h2>
   <div class="row">
     <button data-cpu="read">чтение</button>
@@ -253,6 +263,39 @@ function armed(btn, label, action) {
 }
 armed($('#restore'), 'нажмите ещё раз', () => call('action=restore', 'сброс'));
 armed($('#softreboot'), 'нажмите ещё раз', async () => { toast('перезапуск…'); try { await api('action=softreboot'); } catch (e) {} });
+
+// ---- умный режим: числа по группам, правятся кнопками − / +
+const GNAME = {reader:'Читалка', news:'Новости', social:'Соцсети', video:'Видео', default:'Остальное'};
+let sm = null;
+function smartRender(d) {
+  sm = d;
+  $('#smartonoff').classList.toggle('on', !!d.smart);
+  $('#slv').textContent = d.scroll_lines;
+  $('#keysbtn').classList.toggle('on', d.keys === 'all');
+  $('#smartgroups').innerHTML = d.groups.map(g => `
+    <div class="field"><span><b>${GNAME[g.n] || g.n}</b></span><span></span></div>` +
+    [['t','turbo (0…6)'],['g','gc каждые N'],['s','скролл: turbo (−1 = нет)'],['c','контраст']].map(([k,l]) => `
+    <div class="field"><span>${l}</span><span class="val">${g[k]}</span></div>
+    <div class="slider"><button class="step" data-sg="${g.n}:${k}:-1">−</button><button class="step" data-sg="${g.n}:${k}:1">+</button></div>`).join('')).join('');
+  $$('[data-sg]').forEach(b => b.onclick = () => smartStep(...b.dataset.sg.split(':')));
+}
+const SR = {t:[0,6,1], g:[1,999,5], s:[-1,6,1], c:[0,100,5]};
+async function smartStep(n, k, d) {
+  const g = sm.groups.find(x => x.n === n); if (!g) return;
+  const [lo, hi, st] = SR[k];
+  const v = Math.min(hi, Math.max(lo, g[k] + (+d) * st));
+  if (v === g[k]) return;
+  const q = {t:g.t, g:g.g, s:g.s, c:g.c}; q[k] = v;
+  try { smartRender(await api(`action=smartprof&group=${n}&turbo=${q.t}&gc=${q.g}&scroll=${q.s < 0 ? 'x' : q.s}&contrast=${q.c}`)); toast(`${GNAME[n]||n}: ${l(k)} = ${v}`); }
+  catch (e) { toast('ошибка: ' + e.message); }
+}
+const l = k => ({t:'turbo', g:'gc', s:'скролл', c:'контраст'}[k]);
+async function smartLoad() { try { smartRender(await api('action=smart')); } catch (e) {} }
+$('#smartonoff').onclick = async () => { try { smartRender(await api('action=smartonoff&val=' + (sm && sm.smart ? 0 : 1))); } catch (e) { toast('ошибка'); } };
+$('#slminus').onclick = async () => { smartRender(await api('action=smartparam&key=scroll_lines&val=' + Math.max(10, sm.scroll_lines - 10))); };
+$('#slplus').onclick = async () => { smartRender(await api('action=smartparam&key=scroll_lines&val=' + Math.min(300, sm.scroll_lines + 10))); };
+$('#keysbtn').onclick = async () => { smartRender(await api('action=smartparam&key=keys&val=' + (sm.keys === 'all' ? 'paging' : 'all'))); };
+smartLoad();
 
 refresh();
 setInterval(() => { if (!busy && !document.hidden) refresh(); }, 30000);
