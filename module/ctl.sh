@@ -275,15 +275,52 @@ restore)
     : > "$CONF"
     echo "restored firmware defaults (mode 0, turbo 0, gc 20, af 10, anim 50)"
     ;;
-home)  # default launcher: Android 11 re-assigns the HOME role to com.onyx on every boot, so it is set again after boot
+home)  # default launcher. The system re-assigns the HOME role to com.onyx at every boot (and shows it until our boot
+    # hook runs), so "hard" mode also disables the other HOME activities (never the Settings FallbackHome safety net).
     HF=/data/adb/onyxepd.home
+    HD=/data/adb/onyxepd.home.disabled
+    home_acts() { cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep '/' | tr -d ' '; }
     case "$2" in
-    set) [ -n "$3" ] || { echo "usage: ctl.sh home set <package/.Activity>  (e.g. fr.neamar.kiss/.MainActivity)"; exit 1; }
-         echo "$3" > "$HF"; pm enable "${3%%/*}" >/dev/null 2>&1; cmd package set-home-activity --user 0 "$3" ;;
-    off) rm -f "$HF"; echo "home: not managed (reboot restores the stock launcher)" ;;
-    apply) # a package in "disabled until used" state (enabled=3) cannot become the HOME role holder: enable it first
-        if [ -s "$HF" ]; then c=$(cat "$HF"); pm enable "${c%%/*}" >/dev/null 2>&1; cmd package set-home-activity --user 0 "$c" >/dev/null 2>&1; fi ;;
-    *) echo "home: $(cat "$HF" 2>/dev/null || echo "not managed"); current: $(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)" ;;
+    set)  [ -n "$3" ] || { echo "usage: ctl.sh home set <package/.Activity> [hard]  (e.g. fr.neamar.kiss/.MainActivity hard)"; exit 1; }
+          echo "$3" > "$HF"; [ "$4" = hard ] && : > "$HF.hard"
+          sh "$0" home apply; sh "$0" home status ;;
+    apply) [ -s "$HF" ] || exit 0
+          c=$(cat "$HF"); pm enable "${c%%/*}" >/dev/null 2>&1       # "disabled until used" packages cannot hold the HOME role
+          if [ -f "$HF.hard" ]; then
+              for a in $(home_acts); do
+                  [ "$a" = "$c" ] && continue
+                  case "$a" in com.android.settings/*) continue ;; esac
+                  pm disable "$a" >/dev/null 2>&1 && grep -qx "$a" "$HD" 2>/dev/null || echo "$a" >> "$HD"
+              done
+          fi
+          cmd package set-home-activity --user 0 "$c" >/dev/null 2>&1 ;;
+    ensure) # retry until the chosen launcher is really the HOME handler; only after a full minute of failures restore the stock one
+          [ -s "$HF" ] || exit 0; c=$(cat "$HF"); i=0
+          while [ $i -lt 30 ]; do
+              sh "$0" home apply
+              [ "$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -1)" = "$c" ] && { echo "home: $c active (try $i)"; exit 0; }
+              sleep 2; i=$((i + 1))
+          done
+          [ -s "$HD" ] && while read -r a; do pm enable "$a" >/dev/null 2>&1; done < "$HD"
+          echo "$(date '+%F %T') home: $c did not take over after 60s, stock launcher re-enabled" >> /data/adb/onyxepd.log ;;
+    off)  [ -s "$HD" ] && while read -r a; do pm enable "$a" >/dev/null 2>&1; done < "$HD"
+          rm -f "$HF" "$HF.hard" "$HD"; echo "home: not managed, stock launcher components re-enabled" ;;
+    *)    echo "home: $(cat "$HF" 2>/dev/null || echo "not managed")$([ -f "$HF.hard" ] && echo ' (hard)'); current: $(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"
+          [ -s "$HD" ] && echo "disabled: $(tr '\n' ' ' < "$HD")" ;;
+    esac
+    ;;
+optimize) # "Optimize system": stop vendor services whose hardware this device does not have (no GPS, NFC, cellular, Miracast).
+    # The launcher is deliberately NOT touched here (that is the personal "ctl.sh home" setting).
+    OF=/data/adb/onyxepd.opt
+    OPT_SVCS="wfdhdcphalservice wfdvndservice wifidisplayhalservice vendor.cnd gnss_service vendor.tlocd nqnfc_2_0_hal_service vendor.cas-hal-1-2"
+    opt_running() { n=0; for x in $OPT_SVCS; do [ "$(getprop init.svc.$x)" = running ] && n=$((n + 1)); done; echo $n; }
+    case "$2" in
+    on|apply) [ "$2" = on ] && date +%s > "$OF"
+          [ -f "$OF" ] || exit 0
+          for x in $OPT_SVCS; do [ "$(getprop init.svc.$x)" = running ] && stop "$x"; done
+          echo "optimize: on, still running: $(opt_running)/$(echo $OPT_SVCS | wc -w)" ;;
+    off)  rm -f "$OF"; for x in $OPT_SVCS; do start "$x" 2>/dev/null; done; echo "optimize: off, services started" ;;
+    *)    echo "optimize: $([ -f "$OF" ] && echo on || echo off), running: $(opt_running)/$(echo $OPT_SVCS | wc -w)"; echo "list: $OPT_SVCS" ;;
     esac
     ;;
 smart)

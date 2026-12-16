@@ -128,6 +128,12 @@
 </div>
 
 <div class="card">
+  <h2>Система</h2>
+  <div class="row"><button id="optimize">Оптимизировать работу системы</button></div>
+  <div id="optinfo" class="hint">Останавливает вендорные службы того, чего в Palma нет (GPS, NFC, сотовая связь, Miracast). Стандартный лаунчер не трогает.</div>
+</div>
+
+<div class="card">
   <h2>Служебное</h2>
   <div class="row">
     <button id="restore" class="warn">Сброс к заводским</button>
@@ -296,6 +302,14 @@ $('#slminus').onclick = async () => { smartRender(await api('action=smartparam&k
 $('#slplus').onclick = async () => { smartRender(await api('action=smartparam&key=scroll_lines&val=' + Math.min(300, sm.scroll_lines + 10))); };
 $('#keysbtn').onclick = async () => { smartRender(await api('action=smartparam&key=keys&val=' + (sm.keys === 'all' ? 'paging' : 'all'))); };
 smartLoad();
+let optOn = 0;
+function optRender(d) {
+  optOn = d.optimize; $('#optimize').classList.toggle('on', !!d.optimize);
+  $('#optinfo').textContent = d.optimize ? 'Включено: запущено лишних служб ' + d.running + ' из ' + d.total + '. Нажмите ещё раз, чтобы вернуть всё как было.'
+    : 'Останавливает вендорные службы того, чего в Palma нет (GPS, NFC, сотовая связь, Miracast). Стандартный лаунчер не трогает.';
+}
+$('#optimize').onclick = async () => { try { optRender(await api('action=optimize&val=' + (optOn ? 0 : 1))); toast(optOn ? 'оптимизация включена' : 'оптимизация выключена'); } catch (e) { toast('ошибка'); } };
+(async () => { try { optRender(await api('action=optimize')); } catch (e) {} })();
 
 refresh();
 setInterval(() => { if (!busy && !document.hidden) refresh(); }, 30000);

@@ -17,6 +17,12 @@ while [ $i -lt 30 ]; do
 done
 [ -d "$P" ] || { insmod "$KO" && echo "insmod ok" || echo "insmod failed"; }
 
+# default launcher chosen by the user (ctl.sh home): set it FIRST, before anything that waits for the OEC service,
+# which lives in the (possibly disabled) stock launcher process and can come up a minute late.
+if [ -s /data/adb/onyxepd.home ]; then
+    ( sh "$CTL" home ensure; sleep 30; sh "$CTL" home apply ) </dev/null >>"$LOG" 2>&1 &
+fi
+
 i=0
 while [ $i -lt 180 ]; do
     [ "$(getprop sys.boot_completed)" = "1" ] && break
@@ -82,13 +88,8 @@ for svc in vendor.ims_rtp_daemon vendor.imsqmidaemon vendor.imsrcsservice vendor
     stop "$svc" 2>/dev/null
 done
 echo "telephony helper daemons stopped"
+[ -f /data/adb/onyxepd.opt ] && sh "$CTL" optimize apply
 
-# default launcher chosen by the user (ctl.sh home set ...): the system resets it to com.onyx at boot, so set it again,
-# once now and once more later in case a vendor service re-asserts its own launcher
-if [ -s /data/adb/onyxepd.home ]; then
-    sh "$CTL" home apply; echo "home launcher applied"
-    ( sleep 40; sh "$CTL" home apply ) </dev/null >/dev/null 2>&1 &
-fi
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
 { [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
