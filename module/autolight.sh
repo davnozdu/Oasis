@@ -24,7 +24,7 @@ if [ -f "$PIDF" ]; then
 fi
 echo $$ > "$PIDF"
 # whatever stops us (kill, flag removed), the user's own screen timeout must come back
-trap 'timeout_restore; rm -f "$PIDF"; exit 0' TERM INT HUP
+trap 'cleanup; exit 0' TERM INT HUP
 [ -f /data/adb/onyxepd.sot ] && [ ! -f /data/adb/onyxepd.hold ] && settings put system screen_off_timeout "$(cat /data/adb/onyxepd.sot)" 2>/dev/null && rm -f /data/adb/onyxepd.sot /data/adb/onyxepd.held
 
 screen_is_off() {
@@ -122,19 +122,70 @@ timeout_extend() {
     date +%s > "$HELDF"
 }
 
-# every 15 s: held (tilt/tremor) -> long timeout; still for 3 probes (45 s) -> user's value back
+# --- hold-in-hand, event driven -------------------------------------------------
+# MotionWatch (resident, started once) arms the hardware motion/stationary trigger
+# sensors and writes "<held|still> <epoch>" to MWSTATE only when something happens.
+# Here we merely read that file: no sensor polling at all.
+MWSTATE=/data/local/tmp/motion.state
+MWPID=/data/adb/onyxepd.motion.pid
+MWJAR=/data/local/tmp/camprobe.jar
+
+mw_alive() {
+    p=$(cat "$MWPID" 2>/dev/null)
+    [ -n "$p" ] && [ -d "/proc/$p" ] && case "$(tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null)" in *MotionWatch*) return 0 ;; esac
+    return 1
+}
+
+mw_kill() {
+    for p in /proc/[0-9]*; do
+        case "$(tr '\0' ' ' < $p/cmdline 2>/dev/null)" in
+        "app_process "*MotionWatch*|"su 1000 -c CLASSPATH="*MotionWatch*|"/system/bin/sh -c CLASSPATH="*MotionWatch*)
+            kill "${p#/proc/}" 2>/dev/null ;;
+        esac
+    done
+    rm -f "$MWPID"
+}
+
+mw_start() {
+    cmp -s "$MODDIR/camprobe.jar" "$MWJAR" 2>/dev/null || { cp "$MODDIR/camprobe.jar" "$MWJAR" && chmod 644 "$MWJAR"; }
+    : > "$MWSTATE"; chmod 666 "$MWSTATE"
+    setsid su 1000 -c "CLASSPATH=$MWJAR app_process /system/bin MotionWatch $MWSTATE" </dev/null >/dev/null 2>&1 &
+    n=0
+    while [ "$n" -lt 8 ]; do
+        sleep 0.5; n=$((n + 1))
+        for p in /proc/[0-9]*; do
+            case "$(tr '\0' ' ' < $p/cmdline 2>/dev/null)" in
+            "app_process "*MotionWatch*) echo "${p#/proc/}" > "$MWPID"; return ;;
+            esac
+        done
+    done
+}
+
+# held -> long timeout at once; still for 40 s (+5 s the sensor needs) -> user's value back
 hold_poll() {
-    [ -f "$HOLDF" ] || { [ "$HELD" = 1 ] || [ -f "$SOTF" ] && { HELD=0; timeout_restore; }; return; }
-    now=$(date +%s)
-    [ $((now - HOLDLAST)) -ge 15 ] || return
-    HOLDLAST=$now
-    r=$("$MODDIR/motion.sh" 2>/dev/null) || return
-    if [ "$r" = held ]; then
-        HELD=1; STILLN=0; timeout_extend
-    else
-        STILLN=$((STILLN + 1))
-        [ "$STILLN" -ge 3 ] && { HELD=0; timeout_restore; }
+    if [ ! -f "$HOLDF" ]; then
+        mw_alive && mw_kill
+        [ -f "$SOTF" ] && { HELD=0; timeout_restore; }
+        return
     fi
+    mw_alive || mw_start
+    read -r st ts < "$MWSTATE" 2>/dev/null
+    case "$ts" in ''|*[!0-9]*) return ;; esac
+    now=$(date +%s)
+    case "$st" in
+    held)  [ "$HELD" = 1 ] || { HELD=1; timeout_extend; } ;;
+    # also covers a stale SOTF left by a killed predecessor
+    still) { [ "$HELD" = 1 ] || [ -f "$SOTF" ]; } && [ $((now - ts)) -ge 40 ] && { HELD=0; timeout_restore; } ;;
+    esac
+}
+
+# Stop-time cleanup, only while we still own the pid file: a successor that already
+# started (restart race) owns the helper and the saved timeout, hands off.
+cleanup() {
+    [ "$(cat "$PIDF" 2>/dev/null)" = "$$" ] || return
+    timeout_restore
+    mw_kill
+    rm -f "$PIDF"
 }
 
 # interruptible sleep: lets the TERM trap (timeout restore) run at once
@@ -163,7 +214,7 @@ HOLDF=/data/adb/onyxepd.hold      # flag: keep the screen on while the reader is
 HELDF=/data/adb/onyxepd.held      # present while the timeout is extended (for the web UI)
 SOTF=/data/adb/onyxepd.sot        # the user's own screen_off_timeout, saved while extended
 EXTMS=900000                      # screen-off timeout while held: 15 min
-HELD=0; STILLN=0; HOLDLAST=0
+HELD=0
 
 while [ -f "$FLAG" ]; do
     if screen_is_off; then
@@ -217,5 +268,4 @@ while [ -f "$FLAG" ]; do
     if [ "$IDLE" -ge 5 ]; then nap $((INTERVAL * 3)); else nap "$INTERVAL"; fi
 done
 
-timeout_restore
-rm -f "$PIDF"
+cleanup
