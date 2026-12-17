@@ -41,9 +41,11 @@ sh "$MODDIR/btcodec.sh" apply </dev/null &
 
 # Do not pause music when the screen is locked: Onyx's power manager (AudioUnit) sends a media Pause and grabs audio focus
 # on every lock unless this "low power audio wakelock" timeout is set (in ms, kept in memory only). 0 = stock behaviour.
+# Sent several times: right after boot the power manager may not be listening yet.
 if [ ! -f /data/adb/onyxepd.pausemusic ]; then
-    sleep 5
-    am broadcast -a onyx.action.pm.set.lowwork.audio.timeout --el args_timeout 36000000 >/dev/null 2>&1
+    ( for d in 5 35 80; do sleep $d
+        am broadcast -a onyx.action.pm.set.lowwork.audio.timeout --el args_timeout 36000000 >/dev/null 2>&1
+      done ) </dev/null >/dev/null 2>&1 &
 fi
 
 # the OEC binder service answers late; wait until a getter returns a sane value
