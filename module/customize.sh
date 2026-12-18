@@ -14,7 +14,7 @@ fi
 
 # executable scripts, plain data files
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh homeguard.sh audioboost.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
+for f in ctl.sh service.sh tcon.sh smartd.sh wake.sh autolight.sh boostd.sh cpud.sh pin.sh camcct.sh homeguard.sh keepalive.sh audioboost.sh respawn.sh restart.sh btcodec.sh btpatch.sh uninstall.sh; do
   [ -f "$MODPATH/$f" ] && set_perm "$MODPATH/$f" 0 0 0755
 done
 set_perm "$MODPATH/webroot/cgi-bin/api" 0 0 0755
@@ -40,19 +40,25 @@ else
 fi
 
 # Headphone loudness: a flatter media volume curve for headsets (stock: only the top step is audible). Level 2 by default,
-# change with `sh /data/adb/modules/onyxepd/audioboost.sh set 0|1|2|3`. Built from the device's own file; skipped if it differs.
+# change with `sh /data/adb/modules/onyxepd/audioboost.sh set 0|1|2|3`.
+# Built from a PRISTINE copy only: during an update /vendor/etc/audio_policy_volumes.xml is already our own overlay, and
+# rebuilding from it duplicates the block -> invalid XML -> STREAM_MUSIC max volume 0 -> Bluetooth dies (AVRCP 127/0).
 . "$MODPATH/audioboost.sh"
 ABL=$(sed -n 's/^audioboost=//p' /data/adb/onyxepd.bt 2>/dev/null | tail -1); [ -n "$ABL" ] || ABL=2
-if audio_build /vendor/etc/audio_policy_volumes.xml "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" "$ABL"; then
-  [ "$ABL" = 0 ] || { set_perm "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" 0 0 0644 u:object_r:vendor_configs_file:s0; ui_print "- Headphones: louder volume curve (level $ABL)"; }
+ASRC=$(pristine)
+if [ "$ABL" != 0 ] && [ -n "$ASRC" ] && audio_build "$ASRC" "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" "$ABL"; then
+  set_perm "$MODPATH/system/vendor/etc/audio_policy_volumes.xml" 0 0 0644 u:object_r:vendor_configs_file:s0
+  ui_print "- Headphones: louder volume curve (level $ABL)"
 else
-  ui_print "  Headphone loudness skipped (different audio policy file)"
+  rm -rf "$MODPATH/system/vendor/etc"
+  ui_print "  Headphone loudness skipped (no pristine audio policy file on disk)"
 fi
 
 # first install only: enable the two features that make the difference; never overwrite the user's own files.
 [ -f /data/adb/onyxepd.tcon ] || { echo "black=192" > /data/adb/onyxepd.tcon; ui_print "- TCON A2 black threshold 0xC0 (crisper text) enabled"; }
 [ -f /data/adb/onyxepd.smart.on ] || { date +%s > /data/adb/onyxepd.smart.on; ui_print "- adaptive refresh profile enabled"; }
 [ -f /data/adb/onyxepd.wake ] || date +%s > /data/adb/onyxepd.wake
+[ -f /data/adb/onyxepd.no_smart_radios ] || touch /data/adb/onyxepd.smart_radios
 
 ui_print "- Done. Reboot to start. Control: sh /data/adb/modules/onyxepd/ctl.sh status"
 ui_print "- WebUI: open the module in WebUI X / KernelSU / MMRL. The LAN web server stays OFF unless you start it."

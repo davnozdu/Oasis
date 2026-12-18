@@ -169,6 +169,51 @@ swappiness)
     v=${2:-60}
     is_uint "$v" || { echo "invalid swappiness: $v"; exit 1; }
     echo "$v" > /proc/sys/vm/swappiness 2>/dev/null && echo "swappiness=$v" || echo "swappiness: not writable" ;;
+freeze)
+    # BOOX "app suspension" (android.onyx.utils.ApplicationFreezeHelper) disables a background app through
+    # setApplicationEnabledSettingAsUser(..., DISABLED_USER) and drops its task first. For an app that is playing
+    # audio that is a kill, not a pause — the player dies and re-enabling it changes nothing.
+    # The decision is per app, in the EAC app config: an app with autoFreeze=false never enters the freeze
+    # sequence. Only the vendor screen writes that config (MMKV, /onyxconfig/mmkv/onyx_config); we do not edit
+    # the MMKV by hand. Skipped by the helper itself: packages containing "com.onyx" and system apps; apps with
+    # a foreground service are protected while Settings.Global freeze_inactive_detect_include_foreground_service=1.
+    case "$2" in
+    ui) am start -a onyx.settings.action.APP_FREEZE_MANAGEMENT >/dev/null 2>&1 &&
+            echo "opened: Пристановка приложений — сними галочку с приложения, которое должно играть в фоне" ;;
+    list)
+        # OEC 17 getAutoFreezeApps: parcel of UTF-16LE strings, decoded here (no strings/od on this build)
+        service call oec_service 17 2>/dev/null | sed 's/\\n/\n/g' | awk '
+            function hexv(h) { return (index("0123456789abcdef", substr(h,1,1))-1)*16 + (index("0123456789abcdef", substr(h,2,1))-1) }
+            function ch(h, v) { v = hexv(h); if (v >= 32 && v <= 126) return sprintf("%c", v); return "" }
+            /^[ ]*0x[0-9a-f]+:/ {
+                for (i = 2; i <= 5; i++) {
+                    w = $i
+                    if (length(w) != 8) continue
+                    p1 = substr(w,1,2); p2 = substr(w,3,2); p3 = substr(w,5,2); p4 = substr(w,7,2)
+                    if (p3 == "00") s = s ch(p4)
+                    if (p1 == "00") s = s ch(p2)
+                }
+            }
+            END { gsub(/(com|org|net|dev|me|fr|ru)\./, "\n&", s); sub(/^\n/, "", s); print s }' | sed '/^$/d' ;;
+    *) echo "usage: ctl.sh freeze ui | freeze list   (apps BOOX may suspend in the background)" ;;
+    esac
+    ;;
+radios)
+    case "$2" in
+    on|1)
+        touch /data/adb/onyxepd.smart_radios
+        rm -f /data/adb/onyxepd.nokeepalive /data/adb/onyxepd.no_smart_radios
+        setsid sh "$MODDIR/keepalive.sh" </dev/null >/dev/null 2>&1 &
+        ;;
+    off|0)
+        touch /data/adb/onyxepd.no_smart_radios
+        rm -f /data/adb/onyxepd.smart_radios
+        ;;
+    status|"") ;;
+    *) echo "usage: ctl.sh radios on|off|status"; exit 1 ;;
+    esac
+    echo "smart radios: $([ -f /data/adb/onyxepd.smart_radios ] && echo on || echo off)"
+    ;;
 light)
     case "$2" in
     auto)
@@ -205,13 +250,19 @@ light)
         [ "$v" -gt 12 ] && v=12
         echo "$v" > /data/adb/onyxepd.ctbias
         echo "ct_bias=$v" ;;
+    floor)
+        v=${3:-8}
+        case "$v" in ''|*[!0-9]*) echo "usage: ctl.sh light floor <0..28>"; exit 1 ;; esac
+        [ "$v" -gt 28 ] && v=28
+        echo "$v" > /data/adb/onyxepd.lightfloor
+        echo "dark-room floor: $v/28 (applied by the next autolight tick)" ;;
     set)
         is_uint "$3" && echo "$3" > /sys/class/backlight/onyx_bl_br/brightness 2>/dev/null
         is_uint "$4" && echo "$4" > /sys/class/backlight/onyx_bl_ct/brightness 2>/dev/null
         echo "br=$(cat /sys/class/backlight/onyx_bl_br/brightness) ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness)" ;;
     status|"")
         echo "autolight=$([ -f /data/adb/onyxepd.autolight ] && echo on || echo off) br=$(cat /sys/class/backlight/onyx_bl_br/brightness) ct=$(cat /sys/class/backlight/onyx_bl_ct/brightness) bias=$(cat /data/adb/onyxepd.ctbias 2>/dev/null || echo 0) mix=$([ -f /data/adb/onyxepd.ctmix ] && echo on || echo off)" ;;
-    *) echo "usage: ctl.sh light auto on|off | light cam on|off | light hold on|off | light set <br> <ct> | light bias <-12..12> | light status" ;;
+    *) echo "usage: ctl.sh light auto on|off | light cam on|off | light hold on|off | light set <br> <ct> | light bias <-12..12> | light floor <0..28> | light status" ;;
     esac
     ;;
 cpu)
@@ -377,6 +428,6 @@ tcon)   shift; sh "$MODDIR/tcon.sh" "$@" ;;
 softreboot) echo "restarting framework..."; setprop ctl.restart zygote ;;
 reload) rmmod onyxepd 2>/dev/null; insmod "$MODDIR/onyx_epd_api.ko" && echo reloaded || echo "reload failed" ;;
 *)
-    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|home set|off|status|smart on|off|once|list|auto|add|del|prof|hold|release|tcon set|apply|off|status|restore|softreboot|reload}"
+    echo "usage: ctl.sh {status|preset ...|cpu read|eco|auto|perf|off|light auto on|off|light floor N|freeze ui|freeze list|wake on|off|boost on|off|swappiness N|pin on|off|web start|stop|wf M I|get M|home set|off|status|smart on|off|once|list|auto|add|del|prof|hold|release|tcon set|apply|off|status|restore|softreboot|reload}"
     ;;
 esac

@@ -145,6 +145,8 @@
   <h2>Не усыплять в фоне</h2>
   <div id="wlist" class="row"></div>
   <div class="hint">Подсвеченные приложения исключены из глубокого сна (Doze): продолжают работать при погашенном экране, например YouTube. Применяется сразу. Сторонние приложения; больше фоновой работы значит больше расход батареи.</div>
+  <div class="row"><button id="radios">Умный сон Wi-Fi и Bluetooth</button></div>
+  <div class="hint">Во время потокового аудио сеть остаётся доступной. В режиме ожидания без активности Wi-Fi отключается через 90 с, Bluetooth через 60 с. Автовыключение откладывается до конца воспроизведения.</div>
 </div>
 
 <div class="card">
@@ -229,6 +231,7 @@ function render(s) {
   $('#mix').classList.toggle('on', !!s.ctmix);
   $('#cam').classList.toggle('on', !!s.cam);
   $('#hold').classList.toggle('on', !!s.hold);
+  $('#radios').classList.toggle('on', !!s.radios);
   $('#luxinfo').textContent = 'датчик: ' + (s.lux || '?') + ' лк'
     + (s.hold ? (s.held ? ' · в руках: экран не гаснет 15 мин' : ' · лежит: обычный таймаут') : '')
     + (s.cam ? ' · свет в комнате: ' + (s.cct ? s.cct + ' К' : 'ждём кадр') : '')
@@ -254,6 +257,7 @@ $('#al').onclick = () => call('action=autolight&val=' + (state.autolight ? 0 : 1
 $('#mix').onclick = () => call('action=mix&val=' + (state.ctmix ? 0 : 1), state.ctmix ? 'тёплый свет зафиксирован' : 'тёплый свет следует за авто');
 $('#cam').onclick = () => call('action=camlight&val=' + (state.cam ? 0 : 1), state.cam ? 'камера выключена' : 'цвет света по камере: раз в 5 минут');
 $('#hold').onclick = () => call('action=hold&val=' + (state.hold ? 0 : 1), state.hold ? 'таймаут как обычно' : 'в руках экран не гаснет 15 мин');
+$('#radios').onclick = () => call('action=radios&val=' + (state.radios ? 0 : 1));
 $('#pin').onclick = () => call('action=pin&val=' + (state.pin ? 0 : 1), state.pin ? 'отпущено' : 'пришпилено');
 $('#refresh').onclick = () => { lastJson = ''; refresh(); };
 

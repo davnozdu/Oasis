@@ -36,6 +36,20 @@ if [ -s /data/adb/onyxepd.idlewl ]; then
     echo "doze whitelist applied"
 fi
 
+# Safety net for the volumes overlay: a broken audio_policy_volumes.xml makes audioserver report STREAM_MUSIC max
+# volume 0, and then EVERY Bluetooth start dies in Avrcp_ext.<init> with "divide by zero" — a crash loop that looks
+# like a Bluetooth fault. Quarantine the overlay so the next boot falls back to the stock curve.
+MV=$(dumpsys audio 2>/dev/null | sed -n '/^- STREAM_MUSIC:/,/^- STREAM_[A-Z]/p' | sed -n 's/^ *Max: *//p' | head -1)
+if [ "$MV" = "0" ]; then
+    VF="$MODDIR/system/vendor/etc/audio_policy_volumes.xml"
+    if [ -f "$VF" ]; then
+        mv "$VF" "$VF.broken"
+        echo "$(date '+%F %T') guard: STREAM_MUSIC max volume is 0 (broken volumes overlay) — quarantined as audio_policy_volumes.xml.broken, reboot to restore the stock curve"
+    else
+        echo "$(date '+%F %T') guard: STREAM_MUSIC max volume is 0 and no volumes overlay is installed — audio policy itself is suspect"
+    fi
+fi
+
 # Bluetooth codec properties (AAC VBR, codec list); restarts Bluetooth only when something actually changed
 sh "$MODDIR/btcodec.sh" apply </dev/null &
 
@@ -113,6 +127,11 @@ if [ -f /data/adb/onyxepd.opt ]; then
 fi
 
 setsid sh "$MODDIR/homeguard.sh" </dev/null >/dev/null 2>&1 & echo "app guard started"
+# Keep screen-off playback alive: BOOX freezes background apps (a playing one too) and Onyx's "do not pause
+# audio on lock" window lives in memory only. Off with: touch /data/adb/onyxepd.nokeepalive
+[ -f /data/adb/onyxepd.nokeepalive ] || { setsid sh "$MODDIR/keepalive.sh" </dev/null >/dev/null 2>&1 & echo "playback keepalive started"; }
+# an app that still runs a foreground service (a player) must not be frozen by the freeze detector (1 = protected)
+settings put global freeze_inactive_detect_include_foreground_service 1 2>/dev/null
 [ -f /data/adb/onyxepd.autolight ] && setsid sh "$MODDIR/autolight.sh" 6 </dev/null >/dev/null 2>&1 & echo "autolight started"
 sh "$MODDIR/tcon.sh" apply && echo "tcon tuning applied"
 { [ -f /data/adb/onyxepd.wake ] || [ -f /data/adb/onyxepd.tcon ]; } && setsid sh "$MODDIR/wake.sh" 1 </dev/null >/dev/null 2>&1 & echo "wake watcher started"
