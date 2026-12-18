@@ -232,11 +232,12 @@ while :; do
     if [ -n "$pkg" ] && pm list packages -d 2>/dev/null | grep -qx "package:$pkg"; then
         pm enable "$pkg" >/dev/null 2>&1 && log "$pkg was frozen while playing (freeze feature) — enabled again; playback itself is killed by the freeze, so this only stops the next freeze"
     fi
-    power=$(dumpsys power 2>/dev/null | grep -E "^ *mWakefulness=|'Audio(Mix|Offload)'")
+    power=$(dumpsys power 2>/dev/null | grep -E "^ *mWakefulness=|'Audio(Mix|Offload)'|Onyx pm \[")
     screen=$(printf '%s\n' "$power" | sed -n 's/^ *mWakefulness=//p' | head -1)
     shutdown_tick
     if [ -f "$SMART" ]; then
-        if [ "$SMART_ACTIVE" = 0 ] || [ $((now - RADIO_LAST)) -ge 60 ]; then
+        if [ "$SMART_ACTIVE" = 0 ] || [ $((now - RADIO_LAST)) -ge 60 ] ||
+           ! printf '%s\n' "$power" | grep -Fq "wifi timeout=$RADIO_WINDOW, bluetooth timeout=$RADIO_WINDOW"; then
             radio_policy "$RADIO_WINDOW"
             RADIO_LAST=$now
             SMART_ACTIVE=1
